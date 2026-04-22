@@ -1,0 +1,3402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PRM · Panel Recursos Merani</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Montserrat+Alternates:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+/* ════════════ DESIGN TOKENS ════════════ */
+:root{
+  --bg:     #050d1a;
+  --bg2:    #081120;
+  --bg3:    #0c1828;
+  --card:   #0f1f35;
+  --card2:  #142540;
+  --bdr:    rgba(255,255,255,0.06);
+  --bdr2:   rgba(0,180,230,0.14);
+
+  --blue:   #17b4e8;   --blue-a:rgba(23,180,232,0.12);
+  --teal:   #00e5c4;   --teal-a:rgba(0,229,196,0.11);
+  --gold:   #f0b429;   --gold-a:rgba(240,180,41,0.12);
+  --rose:   #f04060;   --rose-a:rgba(240,64,96,0.11);
+  --purple: #9b7fe8;   --purp-a:rgba(155,127,232,0.11);
+
+  --t1:  #e8f0fb;
+  --t2:  #7090b8;
+  --t3:  #3d5270;
+
+  --f:   'Montserrat',sans-serif;
+  --fa:  'Montserrat Alternates',sans-serif;
+  --fm:  'JetBrains Mono',monospace;
+  --r:   12px; --r2:7px; --r3:4px;
+  --shadow: 0 4px 24px rgba(0,0,0,.45);
+}
+
+/* ════════════ RESET ════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--t1);font-family:var(--f);font-weight:300;font-size:13px;min-height:100vh;overflow-x:hidden;}
+strong{font-weight:600;}
+
+/* ════════════ BG CANVAS ════════════ */
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ════════════ TOOLTIP ════════════ */
+[data-tip]{cursor:help;}
+#tt{
+  position:fixed;z-index:9999;pointer-events:none;
+  background:linear-gradient(135deg,#0c1e38,#0f2548);
+  color:var(--t1);border:1px solid var(--bdr2);
+  border-radius:10px;padding:11px 15px;
+  font-size:11.5px;font-family:var(--f);font-weight:300;
+  line-height:1.7;max-width:285px;
+  box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 1px rgba(23,180,232,.06);
+  opacity:0;transition:opacity .15s,transform .15s;transform:translateY(5px);
+}
+#tt.show{opacity:1;transform:translateY(0);}
+
+/* ════════════ LOADING / TOAST ════════════ */
+#lov{
+  position:fixed;inset:0;z-index:9998;
+  background:rgba(5,13,26,.9);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+#lov.on{opacity:1;pointer-events:all;}
+.spin{
+  width:42px;height:42px;
+  border:2px solid var(--bdr2);border-top-color:var(--blue);
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.lmsg{font-size:12px;font-weight:500;color:var(--t2);letter-spacing:.3px;}
+.tc{position:fixed;bottom:20px;right:20px;z-index:9997;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--card2);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:10px 15px;
+  font-size:11.5px;font-weight:400;color:var(--t1);
+  box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;
+  animation:tslide .25s ease;max-width:300px;
+}
+.toast.s{border-left:3px solid var(--teal);}
+.toast.e{border-left:3px solid var(--rose);}
+.toast.i{border-left:3px solid var(--blue);}
+@keyframes tslide{from{transform:translateX(110%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* ════════════ MODALS ════════════ */
+.modal-bg{
+  position:fixed;inset:0;z-index:9990;
+  background:rgba(5,13,26,.82);backdrop-filter:blur(5px);
+  display:none;align-items:center;justify-content:center;
+}
+.modal-bg.on{display:flex;}
+.modal-box{
+  background:var(--card);
+  border:1px solid var(--bdr2);
+  border-radius:18px;padding:32px 28px;
+  width:min(460px,92vw);
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  position:relative;
+}
+.modal-box::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  border-radius:18px 18px 0 0;
+  background:linear-gradient(90deg,var(--blue),var(--teal));
+}
+.modal-box h4{font-family:var(--fa);font-size:17px;font-weight:800;margin-bottom:6px;}
+.modal-box p{font-size:11.5px;font-weight:300;color:var(--t2);margin-bottom:20px;line-height:1.65;}
+.modal-grid{display:flex;flex-direction:column;gap:9px;}
+.mopt{
+  padding:12px 16px;border-radius:var(--r2);
+  border:1px solid var(--bdr);cursor:pointer;
+  font-family:var(--f);font-size:12px;font-weight:500;
+  transition:all .2s;display:flex;align-items:center;gap:10px;
+  background:var(--bg3);color:var(--t1);text-align:left;
+}
+.mopt:hover,.mopt.sel{border-color:var(--blue);background:var(--blue-a);color:var(--blue);}
+.mopt.sel{font-weight:700;}
+.mopt .mopt-sub{font-size:10px;font-weight:300;color:var(--t3);margin-top:1px;}
+.custom-dates{display:none;gap:8px;margin-top:4px;}
+.custom-dates.on{display:flex;}
+.custom-dates input{
+  flex:1;background:var(--bg2);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:8px 10px;color:var(--t1);
+  font-family:var(--fm);font-size:11px;outline:none;
+}
+.custom-dates input:focus{border-color:var(--blue);}
+.modal-actions{display:flex;gap:8px;margin-top:20px;}
+.mbtn{
+  flex:1;padding:11px;border-radius:var(--r2);border:1px solid;
+  font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;
+}
+.mbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+.mbtn.primary:hover{opacity:.85;}
+.mbtn.secondary{background:transparent;border-color:var(--bdr);color:var(--t2);}
+.mbtn.secondary:hover{border-color:var(--t2);color:var(--t1);}
+
+/* ════════════ LOGIN ════════════ */
+#login{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg);transition:opacity .5s,transform .5s;
+}
+#login.out{opacity:0;transform:translateY(-24px);pointer-events:none;}
+.lbox{
+  background:var(--card);
+  border:1px solid var(--bdr2);
+  border-radius:20px;padding:44px 36px;width:min(420px,92vw);
+  box-shadow:0 20px 60px rgba(0,0,0,.6);position:relative;overflow:hidden;
+}
+.lbox::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blue),var(--teal),var(--gold));}
+.lbox::after{
+  content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;
+  background:radial-gradient(circle,rgba(23,180,232,.06) 0%,transparent 70%);
+}
+.ltop{text-align:center;margin-bottom:30px;position:relative;z-index:1;}
+.ltag{
+  display:inline-flex;gap:7px;align-items:center;
+  background:var(--blue-a);border:1px solid rgba(23,180,232,.2);
+  border-radius:100px;padding:5px 14px;margin-bottom:14px;
+}
+.ltag span{font-size:9.5px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase;}
+.ltop h1{font-family:var(--fa);font-size:24px;font-weight:900;line-height:1.15;}
+.ltop h1 em{color:var(--blue);font-style:normal;}
+.ltop p{color:var(--t2);font-size:11.5px;font-weight:300;margin-top:7px;line-height:1.65;}
+.ilbl{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:1.4px;color:var(--t2);margin-bottom:6px;display:block;}
+.ifield{
+  width:100%;background:var(--bg2);border:1.5px solid var(--bdr);
+  border-radius:var(--r2);padding:12px 15px;color:var(--t1);
+  font-family:var(--fm);font-size:16px;letter-spacing:3px;
+  outline:none;transition:all .25s;margin-bottom:14px;font-weight:400;
+}
+.ifield:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-a);}
+.lbtn{
+  width:100%;padding:14px;
+  background:linear-gradient(135deg,var(--blue),#0090cc);
+  border:none;border-radius:var(--r2);color:#fff;
+  font-family:var(--f);font-size:13px;font-weight:700;
+  letter-spacing:.3px;cursor:pointer;transition:all .25s;
+}
+.lbtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(23,180,232,.25);}
+.lerr{color:var(--rose);font-size:11px;text-align:center;margin-top:8px;min-height:16px;opacity:0;transition:opacity .25s;}
+.lerr.on{opacity:1;}
+.lhint{
+  margin-top:14px;padding:10px 13px;
+  background:var(--blue-a);border:1px solid rgba(23,180,232,.14);
+  border-radius:var(--r2);font-size:10.5px;font-weight:300;
+  color:var(--t2);text-align:center;line-height:1.7;
+}
+
+/* ════════════ APP SHELL ════════════ */
+#app{position:relative;z-index:1;display:none;flex-direction:column;min-height:100vh;}
+#app.on{display:flex;}
+
+/* Topbar */
+.topbar{
+  height:54px;
+  background:rgba(8,17,32,.95);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;padding:0 20px;gap:12px;
+  position:sticky;top:0;z-index:50;
+}
+.tlogo{font-family:var(--fa);font-size:14px;font-weight:800;color:var(--t1);letter-spacing:.2px;}
+.tlogo em{color:var(--blue);font-style:normal;}
+.tpipe{color:var(--bdr);font-size:16px;}
+.tschool{
+  font-size:11.5px;font-weight:500;color:var(--t2);
+  max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tsp{flex:1;}
+.ttime{font-family:var(--fm);font-size:10px;color:var(--t3);letter-spacing:.2px;}
+.tlogout{
+  padding:5px 12px;
+  background:transparent;border:1px solid var(--bdr);
+  border-radius:var(--r2);cursor:pointer;color:var(--t2);
+  font-size:11px;font-weight:500;font-family:var(--f);
+  transition:all .2s;
+}
+.tlogout:hover{border-color:var(--rose);color:var(--rose);}
+
+/* Tabs */
+.tabs{
+  background:rgba(8,17,32,.8);
+  border-bottom:1px solid var(--bdr);
+  display:flex;padding:0 20px;gap:1px;overflow-x:auto;
+}
+.tabs::-webkit-scrollbar{display:none;}
+.tbtn{
+  padding:12px 16px;background:none;border:none;
+  border-bottom:2px solid transparent;
+  color:var(--t3);font-family:var(--f);font-size:11.5px;font-weight:500;
+  cursor:pointer;transition:all .18s;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.tbtn:hover{color:var(--t2);}
+.tbtn.on{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* Content */
+.content{flex:1;padding:20px;max-width:1600px;margin:0 auto;width:100%;}
+.pane{display:none;}
+.pane.on{display:block;}
+
+/* Filter bar */
+.fbar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  margin-bottom:18px;
+  background:var(--card);border:1px solid var(--bdr);
+  border-radius:var(--r);padding:12px 16px;
+}
+.flbl{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--t3);}
+.fsel,.finput{
+  background:var(--bg2);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:6px 10px;
+  color:var(--t1);font-family:var(--f);font-size:11.5px;font-weight:400;
+  cursor:pointer;outline:none;transition:border-color .2s;
+}
+.fsel:focus,.finput:focus{border-color:var(--blue);}
+.fdiv{width:1px;height:20px;background:var(--bdr);}
+.fsp{flex:1;}
+.fexport{
+  padding:6px 14px;border-radius:var(--r2);border:1px solid;
+  font-family:var(--f);font-size:11px;font-weight:600;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;
+}
+.fxl{background:var(--teal-a);border-color:rgba(0,229,196,.2);color:var(--teal);}
+.fxl:hover{background:rgba(0,229,196,.18);}
+.fpdf{background:var(--gold-a);border-color:rgba(240,180,41,.2);color:var(--gold);}
+.fpdf:hover{background:rgba(240,180,41,.18);}
+
+/* ════════════ KPI CARDS ════════════ */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-bottom:18px;}
+.kcard{
+  background:var(--card);
+  border:1px solid var(--bdr);
+  border-radius:var(--r);padding:16px 15px;
+  position:relative;overflow:hidden;
+  transition:transform .18s,box-shadow .18s;
+  display:flex;flex-direction:column;
+}
+.kcard:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.4);}
+.kcard::after{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;}
+.kcard.b::after{background:linear-gradient(90deg,var(--blue),transparent);}
+.kcard.t::after{background:linear-gradient(90deg,var(--teal),transparent);}
+.kcard.o::after{background:linear-gradient(90deg,var(--gold),transparent);}
+.kcard.r::after{background:linear-gradient(90deg,var(--rose),transparent);}
+.kcard.p::after{background:linear-gradient(90deg,var(--purple),transparent);}
+
+.klbl{
+  font-size:9px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.9px;color:var(--t3);
+  margin-bottom:8px;display:flex;align-items:center;gap:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+/* KPI value — adaptive sizing by character count */
+.kval{
+  font-family:var(--fa);font-weight:900;line-height:1.05;
+  margin-bottom:4px;word-break:break-word;
+}
+.kval.num{font-size:clamp(22px,3vw,32px);}
+.kval.med{font-size:clamp(16px,2.2vw,22px);}
+.kval.sm {font-size:clamp(13px,1.8vw,17px);font-weight:800;}
+
+.kcard.b .kval{color:var(--blue);}
+.kcard.t .kval{color:var(--teal);}
+.kcard.o .kval{color:var(--gold);}
+.kcard.r .kval{color:var(--rose);}
+.kcard.p .kval{color:var(--purple);}
+
+.ksub{font-size:9.5px;font-weight:300;color:var(--t3);line-height:1.4;margin-top:auto;}
+.kico{position:absolute;right:11px;bottom:12px;font-size:22px;opacity:.05;}
+
+/* ════════════ BANNER ════════════ */
+.kban{
+  padding:11px 16px;border-radius:var(--r);border:1px solid;
+  margin-bottom:16px;display:flex;align-items:center;gap:12px;
+}
+.kban.pass{background:rgba(0,229,196,.07);border-color:rgba(0,229,196,.18);color:var(--teal);}
+.kban.fail{background:rgba(240,64,96,.07);border-color:rgba(240,64,96,.18);color:var(--rose);}
+.kban-ico{font-size:18px;flex-shrink:0;}
+.kban-t{font-weight:700;font-size:12px;}
+.kban-s{font-size:10.5px;font-weight:300;opacity:.8;margin-top:2px;}
+
+/* ════════════ CHARTS ════════════ */
+.cgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+.cgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;}
+.ccard-full{margin-bottom:16px;}
+@media(max-width:1100px){.cgrid3{grid-template-columns:1fr 1fr;}}
+@media(max-width:720px){.cgrid2,.cgrid3{grid-template-columns:1fr;}}
+
+.ccard{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:18px;}
+.chdr{display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;}
+.ctit{font-size:12.5px;font-weight:600;color:var(--t1);flex:1;line-height:1.3;}
+.csub{font-size:10px;font-weight:300;color:var(--t3);margin-top:2px;}
+.cbadge{
+  border-radius:100px;padding:2px 9px;
+  font-size:9.5px;font-weight:600;white-space:nowrap;flex-shrink:0;
+  border:1px solid;cursor:help;
+}
+.cbadge.b{background:var(--blue-a);color:var(--blue);border-color:rgba(23,180,232,.18);}
+.cbadge.t{background:var(--teal-a);color:var(--teal);border-color:rgba(0,229,196,.18);}
+.cbadge.o{background:var(--gold-a);color:var(--gold);border-color:rgba(240,180,41,.18);}
+.cbadge.r{background:var(--rose-a);color:var(--rose);border-color:rgba(240,64,96,.18);}
+.cbadge.p{background:var(--purp-a);color:var(--purple);border-color:rgba(155,127,232,.18);}
+.cwr canvas{max-height:255px;}
+
+/* ════════════ SECTION HEADER ════════════ */
+.shdr{
+  font-family:var(--fa);font-size:14px;font-weight:800;color:var(--t1);
+  margin-bottom:14px;display:flex;align-items:center;gap:9px;
+}
+.shdr::after{content:'';flex:1;height:1px;background:var(--bdr);}
+
+/* ════════════ TABLES ════════════ */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{
+  font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--t3);padding:8px 12px;text-align:left;
+  border-bottom:1px solid var(--bdr);
+}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--bdr);font-size:11.5px;font-weight:300;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(255,255,255,.02);}
+.tscroll{max-height:360px;overflow-y:auto;}
+.gbar{display:flex;align-items:center;gap:8px;}
+.gtrack{flex:1;height:4px;background:var(--bg2);border-radius:2px;overflow:hidden;}
+.gfill{height:100%;border-radius:2px;transition:width .9s ease;}
+.pill{display:inline-block;padding:2px 8px;border-radius:100px;font-size:9.5px;font-weight:600;}
+.pt{background:var(--teal-a);color:var(--teal);}
+.po{background:var(--gold-a);color:var(--gold);}
+.pr{background:var(--rose-a);color:var(--rose);}
+.pb{background:var(--blue-a);color:var(--blue);}
+.pp{background:var(--purp-a);color:var(--purple);}
+.hchip{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--blue-a);color:var(--blue);
+  font-family:var(--fm);font-size:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+
+/* Heatmap */
+.hmwrap{overflow-x:auto;}
+.hmgrid{display:grid;grid-template-columns:44px repeat(24,1fr);gap:2px;min-width:560px;}
+.hmlbl{font-size:8px;color:var(--t3);display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-family:var(--fm);}
+.hmlbl.h{justify-content:center;padding:0;height:14px;}
+.hmcell{height:22px;border-radius:2px;background:var(--bg2);cursor:pointer;transition:opacity .18s;}
+.hmcell:hover{opacity:.7;}
+.hmleg{display:flex;align-items:center;gap:6px;margin-top:8px;justify-content:flex-end;}
+.hmlegbar{height:6px;width:100px;background:linear-gradient(90deg,var(--bg2),var(--blue));border-radius:10px;}
+
+/* Misc */
+.nodata{text-align:center;padding:32px;color:var(--t3);font-size:11.5px;font-weight:300;}
+.snap-btn{
+  padding:8px 20px;background:var(--blue-a);
+  border:1px solid rgba(23,180,232,.2);
+  border-radius:var(--r2);color:var(--blue);
+  font-family:var(--f);font-size:11.5px;font-weight:600;cursor:pointer;transition:all .2s;
+}
+.snap-btn:hover{background:rgba(23,180,232,.18);}
+
+/* Animations */
+.fi{animation:fi .38s ease both;}
+@keyframes fi{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.sg>*{animation:fi .38s ease both;}
+.sg>*:nth-child(1){animation-delay:.03s;}.sg>*:nth-child(2){animation-delay:.06s;}
+.sg>*:nth-child(3){animation-delay:.09s;}.sg>*:nth-child(4){animation-delay:.12s;}
+.sg>*:nth-child(5){animation-delay:.15s;}.sg>*:nth-child(6){animation-delay:.18s;}
+.sg>*:nth-child(7){animation-delay:.21s;}.sg>*:nth-child(8){animation-delay:.24s;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--card2);border-radius:2px;}
+
+/* ════════════ ADMIN PANEL ════════════ */
+.admin-tabs{
+  background:rgba(8,17,32,.85);
+  border-bottom:1px solid var(--bdr);
+  display:flex;padding:0 20px;gap:1px;overflow-x:auto;
+}
+.admin-tabs::-webkit-scrollbar{display:none;}
+.atbtn{
+  padding:11px 16px;background:none;border:none;
+  border-bottom:2px solid transparent;
+  color:var(--t3);font-family:var(--f);font-size:11.5px;font-weight:500;
+  cursor:pointer;transition:all .18s;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.atbtn:hover{color:var(--t2);}
+.atbtn.on{color:var(--teal);border-bottom-color:var(--teal);}
+.apane{display:none;}
+.apane.on{display:block;}
+.admin-header{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin-bottom:18px;
+}
+.admin-title{
+  font-family:var(--fa);font-size:18px;font-weight:900;color:var(--t1);
+  line-height:1.15;
+}
+.admin-sub{font-size:11px;font-weight:300;color:var(--t3);margin-top:3px;}
+.semaforo-row{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;
+}
+.sem-card{
+  border-radius:var(--r);padding:18px 16px;
+  display:flex;align-items:center;gap:14px;
+  border:1px solid;
+}
+.sem-card.verde{ background:rgba(0,229,196,.07); border-color:rgba(0,229,196,.2); }
+.sem-card.naranja{ background:rgba(240,180,41,.07); border-color:rgba(240,180,41,.2); }
+.sem-card.rojo{ background:rgba(240,64,96,.07); border-color:rgba(240,64,96,.2); }
+.sem-icon{ font-size:28px; flex-shrink:0; }
+.sem-num{
+  font-family:var(--fa);font-size:34px;font-weight:900;line-height:1;
+}
+.sem-card.verde  .sem-num{ color:var(--teal); }
+.sem-card.naranja .sem-num{ color:var(--gold); }
+.sem-card.rojo   .sem-num{ color:var(--rose); }
+.sem-label{ font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;margin-bottom:3px; }
+.sem-card.verde  .sem-label{ color:var(--teal); }
+.sem-card.naranja .sem-label{ color:var(--gold); }
+.sem-card.rojo   .sem-label{ color:var(--rose); }
+.sem-sub{ font-size:10px;font-weight:300;color:var(--t3);line-height:1.4; }
+.cgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;}
+@media(max-width:900px){.semaforo-row,.cgrid3{grid-template-columns:1fr;}}
+.priority-critical{ background:rgba(240,64,96,.06)!important; }
+.priority-high{ background:rgba(240,180,41,.05)!important; }
+.priority-medium{ background:rgba(23,180,232,.04)!important; }
+.rank-medal-1{ color:#f0b429; font-weight:900; font-family:var(--fa); }
+.rank-medal-2{ color:#9b7fe8; font-weight:800; font-family:var(--fa); }
+.rank-medal-3{ color:var(--teal); font-weight:800; font-family:var(--fa); }
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+<div id="tt"></div>
+<div id="lov"><div class="spin"></div><div class="lmsg" id="lmsg">Cargando…</div></div>
+<div class="tc" id="tc"></div>
+
+<!-- ══ EXPORT MODAL ══ -->
+<div class="modal-bg" id="xmodal">
+  <div class="modal-box">
+    <h4>📥 Exportar Reporte Excel</h4>
+    <p>Selecciona el período de datos a incluir en el reporte:</p>
+    <div class="modal-grid" id="xopts">
+      <button class="mopt sel" data-val="all" onclick="selXOpt(this)">
+        <span>📊</span>
+        <div><div>Histórico completo</div><div class="mopt-sub">Todos los registros disponibles desde el inicio</div></div>
+      </button>
+      <button class="mopt" data-val="month" onclick="selXOpt(this)">
+        <span>📅</span>
+        <div><div>Mes actual</div><div class="mopt-sub">Solo actividad del mes en curso</div></div>
+      </button>
+    </div>
+    <div class="custom-dates" id="xcustom">
+      <input type="date" id="xfrom" placeholder="Desde"/>
+      <input type="date" id="xto"   placeholder="Hasta"/>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="doExportExcel()">Generar Excel</button>
+      <button class="mbtn secondary" onclick="closeModal('xmodal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PDF PERIOD MODAL ══ -->
+<div class="modal-bg" id="pmodal">
+  <div class="modal-box">
+    <h4>🖨️ Generar Informe PDF</h4>
+    <p>¿Qué período deseas incluir en el informe?</p>
+    <div class="modal-grid" id="popts">
+      <button class="mopt sel" data-val="all" onclick="selPOpt(this)">
+        <span>📊</span>
+        <div><div>Informe completo</div><div class="mopt-sub">Toda la historia disponible</div></div>
+      </button>
+      <button class="mopt" data-val="month" onclick="selPOpt(this)">
+        <span>📅</span>
+        <div><div>Mes actual</div><div class="mopt-sub">Datos del mes en curso</div></div>
+      </button>
+      <button class="mopt" data-val="custom" onclick="selPOpt(this)">
+        <span>🔧</span>
+        <div><div>Período personalizado</div><div class="mopt-sub">Define fecha inicio y fin</div></div>
+      </button>
+    </div>
+    <div class="custom-dates" id="pcustom">
+      <input type="date" id="pfrom"/>
+      <input type="date" id="pto"/>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn primary" onclick="doExportPDF()">Generar PDF</button>
+      <button class="mbtn secondary" onclick="closeModal('pmodal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EXCEL RESULT MODAL ══ -->
+<div class="modal-bg" id="rmodal">
+  <div class="modal-box">
+    <h4>✅ Archivo listo</h4>
+    <p id="rmsg">Tu reporte ha sido generado en Google Drive.</p>
+    <div class="modal-grid">
+      <button class="mopt" id="rbtn-dl" onclick="">
+        <span>📥</span><div><div>Descargar como .xlsx</div><div class="mopt-sub">Descarga directa del archivo</div></div>
+      </button>
+      <button class="mopt" id="rbtn-sh" onclick="">
+        <span>📋</span><div><div>Abrir en Google Sheets</div><div class="mopt-sub">Ver y editar en línea</div></div>
+      </button>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn secondary" onclick="closeModal('rmodal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div id="login">
+  <div class="lbox">
+    <div class="ltop">
+      <div class="ltag"><span>📗 PRM · FSAM 2026</span></div>
+      <h1>Panel <em>Recursos</em><br/>Merani</h1>
+      <p>Plataforma gamificada de Lectores Competentes<br/>Fundación Social Alberto Merani</p>
+    </div>
+    <label class="ilbl">Código del colegio</label>
+    <input class="ifield" id="cinput" type="text" placeholder="Ej: 9316"
+           autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="lbtn" onclick="doLogin()">▶ &nbsp;Acceder al Panel</button>
+    <div class="lerr" id="lerr"></div>
+    <div class="lhint">Cualificación de habilidades de pensamiento en acción.<br/>Ingresa el código del colegio para continuar.</div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <div class="topbar">
+    <div class="tlogo">PRM</div>
+    <span class="tpipe">|</span>
+    <div class="tschool" id="tschool">—</div>
+    <div class="tsp"></div>
+    <div class="ttime" id="ttime"></div>
+    <button class="tlogout" onclick="doLogout()">Salir</button>
+  </div>
+
+  <div id="school-panel">
+  <div class="tabs">
+    <button class="tbtn on" onclick="sw('ov')" id="tab-ov">📊 Resumen</button>
+    <button class="tbtn" onclick="sw('mo')" id="tab-mo">📅 Participación Mensual</button>
+    <button class="tbtn" onclick="sw('es')" id="tab-es">👥 Estudiantes</button>
+    <button class="tbtn" onclick="sw('gr')" id="tab-gr" style="display:none">🎓 Por Grado</button>
+    <button class="tbtn" onclick="sw('yy')" id="tab-yy" style="display:none">📆 Comparativa Anual</button>
+    <button class="tbtn" onclick="sw('se')" id="tab-se" style="display:none">🕐 Sesiones</button>
+    <button class="tbtn" onclick="sw('av')" id="tab-av" style="display:none">🔬 Análisis Avanzado</button>
+    <button class="tbtn" onclick="sw('st')" id="tab-st" style="display:none">🧮 Estadística</button>
+    <button class="tbtn" onclick="sw('co')" id="tab-co" style="display:none">🔗 Correlaciones</button>
+    <button class="tbtn" onclick="sw('hi')" id="tab-hi" style="display:none">📁 Histórico</button>
+  </div>
+
+  <div class="content">
+    <!-- Filter bar -->
+    <div class="fbar">
+      <span class="flbl">Período</span>
+      <select class="fsel" id="fp" onchange="applyF();toggleCust()">
+        <option value="year" selected>Año actual</option>
+        <option value="all">Todo el tiempo</option>
+        <option value="month">Este mes</option>
+        <option value="custom">Personalizado</option>
+      </select>
+      <input type="date" class="finput" id="ffrom" style="display:none" onchange="applyF()"/>
+      <input type="date" class="finput" id="fto"   style="display:none" onchange="applyF()"/>
+      <!-- Hidden selects kept for applyF() compatibility -->
+      <select id="fg" style="display:none"><option value="all">all</option></select>
+      <select id="fl" style="display:none"><option value="all">all</option></select>
+      <div class="fsp"></div>
+      <button class="fexport fxl" onclick="openModal('xmodal')">📥 Excel</button>
+      <button class="fexport fpdf" onclick="openModal('pmodal')">🖨️ PDF</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="pane on" id="pane-ov">
+      <div id="kban" class="kban" style="display:none">
+        <div class="kban-ico"></div>
+        <div><div class="kban-t"></div><div class="kban-s"></div></div>
+      </div>
+      <div class="kgrid sg" id="kgrid"></div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Registro vs Códigos Asignados</div><div class="csub">Cobertura global del colegio</div></div>
+            <span class="cbadge b" data-tip="Porcentaje de licencias con registro efectivo. Meta institucional: ≥80%. Por debajo del 60% es estado crítico — el coordinador PRM debe convocar una jornada de activación con el equipo docente y comunicación directa a familias.">¿Qué es?</span>
+          </div>
+          <div class="cwr"><canvas id="ch-donut"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Actividad Diaria</div><div class="csub">Usuarios únicos por día</div></div>
+            <span class="cbadge b" data-tip="Número de estudiantes distintos que iniciaron sesión cada día. Picos altos coinciden con actividades pedagógicas o retos gamificados motivadores. Valles prolongados (+3 días sin actividad) son señal de alerta para contactar estudiantes inactivos.">¿Qué es?</span>
+          </div>
+          <div class="cwr"><canvas id="ch-daily"></canvas></div>
+        </div>
+      </div>
+      <div class="ccard-full">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Distribución por Grado</div><div class="csub">Códigos asignados vs Registrados — identifica qué grados tienen mayor brecha de activación</div></div>
+            <span class="cbadge b" data-tip="Barras azules = licencias adquiridas. Barras verdes = registros efectivos. La brecha entre azul y verde por grado indica dónde concentrar las acciones pedagógicas de activación.">¿Qué es?</span>
+          </div>
+          <div class="cwr"><canvas id="ch-gbar" style="max-height:240px"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARTICIPACIÓN MENSUAL -->
+    <div class="pane" id="pane-mo">
+      <div class="shdr">📅 Participación Mensual y Acumulada</div>
+      <div class="kgrid sg" id="mkpis"></div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Usuarios únicos por mes + Acumulado histórico</div><div class="csub">Barras = ingresos únicos del mes · Línea naranja = acumulado de usuarios distintos</div></div>
+          <span class="cbadge o" data-tip="Las barras muestran cuántos estudiantes distintos accedieron en cada mes. La línea naranja es el acumulado histórico: cuántos estudiantes DISTINTOS han usado la plataforma al menos una vez hasta ese mes. Un acumulado que crece lentamente indica que siempre son los mismos — ojo con la diversidad de usuarios.">Combo</span>
+        </div>
+        <div class="cwr"><canvas id="ch-monthly" style="max-height:280px"></canvas></div>
+      </div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">% Participación por Mes</div><div class="csub">Sobre total de registrados</div></div>
+            <span class="cbadge b" data-tip="Porcentaje de estudiantes registrados que practicaron en la plataforma cada mes. Verde ≥50%, naranja ≥30%, rojo &lt;30%. El ideal es superar el 50% cada mes. Permite detectar en qué períodos los retos de la plataforma tienen mayor impacto.">% Mensual</span>
+          </div>
+          <div class="cwr"><canvas id="ch-mpct" style="max-height:230px"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Retención Multi-mes</div><div class="csub">Usuarios que volvieron en meses siguientes</div></div>
+            <span class="cbadge p" data-tip="Proporción de usuarios que accedieron en 2 o más meses distintos (morado) vs. quienes solo lo hicieron una vez (azul claro). Una retención ≥50% indica que la mitad de los lectores tiene el hábito consolidado — el indicador más sólido de impacto pedagógico real en habilidades de pensamiento.">Retención</span>
+          </div>
+          <div class="cwr"><canvas id="ch-ret" style="max-height:230px"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPARATIVA ANUAL -->
+    <div class="pane" id="pane-yy">
+      <div class="shdr">📆 Comparativa Anual</div>
+      <div class="kgrid sg" id="yykpis"></div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Usuarios únicos por mes: Año actual vs Año anterior</div><div class="csub">Comparativa mes a mes de la participación</div></div>
+          <span class="cbadge b" data-tip="Compara la actividad mensual del año en curso (línea azul) con el mismo período del año anterior (línea naranja punteada). Si la línea azul está consistentemente por encima, el programa está creciendo. Si está por debajo, revisar qué cambió en la estrategia pedagógica respecto al año pasado.">Año a Año</span>
+        </div>
+        <div class="cwr"><canvas id="ch-yoy" style="max-height:280px"></canvas></div>
+      </div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Crecimiento mensual (YoY)</div><div class="csub">% de cambio respecto al mismo mes del año anterior</div></div>
+            <span class="cbadge t" data-tip="Barras verdes = crecimiento positivo respecto al año pasado. Barras rojas = caída. Un crecimiento consistente en verde es la señal más clara de que el programa PRM está madurando y ganando adopción en la institución.">Δ% YoY</span>
+          </div>
+          <div class="cwr"><canvas id="ch-yoy-growth" style="max-height:230px"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Resumen comparativo</div><div class="csub">Indicadores clave año actual vs año anterior</div></div>
+          </div>
+          <div id="yy-summary" class="nodata">Sin datos de año anterior disponibles.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANÁLISIS AVANZADO -->
+    <div class="pane" id="pane-av">
+      <div class="shdr">🔬 Métricas Avanzadas de Uso</div>
+      <div class="kgrid sg" id="avkpis"></div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Distribución de Frecuencia de Uso</div><div class="csub">¿Con qué intensidad usan la plataforma?</div></div>
+            <span class="cbadge b" data-tip="Clasifica usuarios: Esporádico (1 sesión), Ocasional (2-4), Regular (5-9), Power User (10+). El objetivo pedagógico es mover estudiantes hacia la categoría Regular y Power. Un alto porcentaje de Esporádicos indica bajo hábito de práctica — revisar estrategias de continuidad.">Frecuencia</span>
+          </div>
+          <div class="cwr"><canvas id="ch-freq"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Actividad Semanal (últimas 12 semanas)</div><div class="csub">Tendencia de usuarios únicos por semana</div></div>
+            <span class="cbadge p" data-tip="Curva de tendencia semanal. Una curva creciente es el mejor indicador de que la estrategia pedagógica PRM funciona. Caídas repentinas corresponden a vacaciones, exámenes o falta de motivación — contextualizar con el calendario académico.">Tendencia</span>
+          </div>
+          <div class="cwr"><canvas id="ch-weekly"></canvas></div>
+        </div>
+      </div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Top 10 Estudiantes más Activos</div><div class="csub">Referentes del hábito de práctica en habilidades de pensamiento</div></div>
+          <span class="cbadge t" data-tip="Los estudiantes con más sesiones son los líderes en cualificación de habilidades de pensamiento. Reconocerlos públicamente tiene efecto multiplicador. El 'Días únicos' indica si el estudiante distribuye su práctica (hábito real) o la concentra en un solo día (cumplir por cumplir).">Top practicantes</span>
+        </div>
+        <div class="tscroll">
+          <table class="tbl">
+            <thead><tr>
+              <th>#</th>
+              <th data-tip="Nombre completo del estudiante">Estudiante</th>
+              <th data-tip="Grado escolar al que pertenece">Grado</th>
+              <th data-tip="Libro que está leyendo actualmente en la plataforma">Libro</th>
+              <th data-tip="Total de sesiones iniciadas — refleja la constancia del hábito de práctica">Sesiones</th>
+              <th data-tip="Meses distintos en que accedió — alta retención multi-mes indica hábito consolidado">Meses</th>
+              <th data-tip="Días distintos con al menos una sesión — mejor indicador que el total de sesiones para medir regularidad real">Días únicos</th>
+              <th data-tip="Última fecha de acceso a la plataforma">Último acceso</th>
+            </tr></thead>
+            <tbody id="top10tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Estudiantes en Riesgo de Abandono</div><div class="csub">Registrados sin sesión en los últimos 14 días</div></div>
+          <span class="cbadge r" data-tip="Estudiantes que se registraron pero llevan 14+ días sin ingresar. Son candidatos prioritarios para intervención directa del docente o el orientador. Un mensaje personalizado o una actividad motivadora puede reactivarlos antes de que abandonen definitivamente.">⚠️ Riesgo</span>
+        </div>
+        <div id="atrisk-content"><div class="nodata">Sin datos de sesiones disponibles.</div></div>
+      </div>
+
+      <div class="ccard ccard-full" id="never-accessed-card" style="display:none">
+        <div class="chdr">
+          <div>
+            <div class="ctit">Estudiantes que NUNCA han accedido a la plataforma</div>
+            <div class="csub">Están en la hoja Base pero sin ningún inicio de sesión registrado — la brecha entre 15.000+ y 13.000</div>
+          </div>
+          <span class="cbadge r" data-tip="Estos estudiantes tienen una licencia asignada y aparecen en la hoja Base, pero la columna 'Último Inicio de Sesión' está vacía. No es un error del dashboard — es información real y accionable. Son la prioridad pedagógica número 1: requieren una activación de primer contacto con la plataforma, idealmente acompañada por el docente en clase.">🚫 Nunca accedieron</span>
+        </div>
+        <div id="never-accessed-content"><div class="nodata">Cargando…</div></div>
+      </div>
+    </div>
+
+    <!-- POR GRADO -->
+    <div class="pane" id="pane-gr">
+      <div class="shdr">🎓 Análisis por Grado</div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">% de Registro por Grado</div><div class="csub">Semáforo: rojo &lt;60% · naranja 60-79% · verde ≥80%</div></div>
+          <span class="cbadge b" data-tip="El umbral mínimo del KPI institucional es 80%. Grados en rojo (&lt;60%) requieren intervención urgente: jornada de activación presencial con docente responsable y comunicación directa a familias. Los grados en verde pueden servir como modelo de buenas prácticas.">Meta 80%</span>
+        </div>
+        <div class="cwr"><canvas id="ch-gpct" style="max-height:280px"></canvas></div>
+      </div>
+      <div class="ccard">
+        <div class="chdr"><div class="ctit">Detalle por grado</div></div>
+        <div class="tscroll">
+          <table class="tbl">
+            <thead><tr>
+              <th data-tip="Nivel de escolaridad">Grado</th>
+              <th data-tip="Total de licencias adquiridas por el colegio para este grado">Licencias</th>
+              <th data-tip="Estudiantes con registro efectivo en la plataforma">Registrados</th>
+              <th data-tip="Estudiantes que aún no activaron su cuenta — requieren seguimiento prioritario">Pendientes</th>
+              <th data-tip="% registro efectivo sobre licencias. Meta: ≥80%">% Registro</th>
+              <th>Estado</th>
+            </tr></thead>
+            <tbody id="gtbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ESTADÍSTICA AVANZADA -->
+    <div class="pane" id="pane-st">
+      <div class="shdr">🧮 Estadística Avanzada</div>
+
+      <div class="kgrid sg" id="stat-kgrid"></div>
+
+      <!-- Gini + Distribución -->
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Distribución de Sesiones por Usuario</div>
+            <div class="csub">Histograma de frecuencia · revela la concentración de uso</div></div>
+            <span class="cbadge b" data-tip="Muestra cuántos estudiantes tienen 1, 2-4, 5-9, 10-19 o 20+ sesiones. Una distribución sesgada a la izquierda (muchos con 1 sesión) indica que la mayoría no regresa. El objetivo pedagógico es 'empujar' esa masa hacia la derecha — más sesiones por usuario = mayor impacto en habilidades de pensamiento.">Histograma</span>
+          </div>
+          <div class="cwr"><canvas id="ch-hist-sess"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Umbral de Activación del Hábito</div>
+            <div class="csub">¿A partir de cuántas sesiones se consolida la retención?</div></div>
+            <span class="cbadge o" data-tip="Muestra la probabilidad de que un estudiante regrese al mes siguiente según el número de sesiones acumuladas. El punto donde la curva se estabiliza por encima del 50% es el 'umbral de activación' — la meta mínima de sesiones que debe alcanzar cada estudiante para consolidar el hábito. Esta información es clave para diseñar metas pedagógicas realistas.">Umbral</span>
+          </div>
+          <div class="cwr"><canvas id="ch-threshold"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Cohort matrix -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Matriz de Retención por Cohorte</div>
+          <div class="csub">Cada fila = grupo de estudiantes que ingresaron por primera vez en ese mes. Columnas = meses siguientes.</div></div>
+          <span class="cbadge p" data-tip="Análisis de cohortes: agrupa a los estudiantes por el mes en que accedieron por primera vez, y rastrea qué porcentaje regresó en los meses siguientes. Una diagonal con colores intensos indica alta fidelidad. Si los colores se apagan rápidamente después del mes 0, los estudiantes no están volviendo — revisar la propuesta de valor de los retos.">Cohortes</span>
+        </div>
+        <div id="cohort-matrix" style="overflow-x:auto"></div>
+      </div>
+
+      <!-- Time series with year bands -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Serie Temporal por Año — Usuarios Únicos Diarios</div>
+          <div class="csub">Cada color representa un año · líneas verticales separan los años</div></div>
+          <span class="cbadge b" data-tip="Serie temporal completa de actividad diaria, donde cada año tiene su propio color. Las líneas verticales marcan el cambio de año. Permite identificar si el programa tiene estacionalidad (vacaciones, períodos de exámenes) y comparar el ritmo de adopción entre años.">Multianual</span>
+        </div>
+        <div class="cwr"><canvas id="ch-ts-annual" style="max-height:300px"></canvas></div>
+      </div>
+
+      <!-- Grade × Hour heatmap -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Mapa de Calor: Grado × Hora del Día</div>
+          <div class="csub">¿A qué hora practica cada grado? — patrón de uso por nivel escolar</div></div>
+          <span class="cbadge b" data-tip="Muestra la franja horaria preferida de cada grado escolar. Si los grados superiores (10°-11°) tienen picos nocturnos y los inferiores en la mañana, los retos y recordatorios deben programarse diferenciadamente. Esta información permite personalizar las estrategias de motivación por ciclo escolar.">Grado × Hora</span>
+        </div>
+        <div id="grade-hour-hm" style="overflow-x:auto"></div>
+      </div>
+
+      <!-- Monthly annotated by year -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Participación Mensual con Bandas de Año</div>
+          <div class="csub">Cada año en un tono distinto — compare la evolución interanual de forma visual</div></div>
+          <span class="cbadge o" data-tip="Barras de participación mensual donde el color indica el año. Permite ver si el mes de marzo de 2026 tiene más o menos actividad que el mismo mes de 2025, sin necesidad de comparar tablas. Las bandas de fondo sombreadas delimitan cada año calendario.">Por año</span>
+        </div>
+        <div class="cwr"><canvas id="ch-monthly-annual" style="max-height:280px"></canvas></div>
+      </div>
+
+    </div>
+
+
+    <!-- CORRELACIONES -->
+    <div class="pane" id="pane-co">
+      <div class="shdr">🔗 Correlaciones y Análisis Predictivo</div>
+
+      <!-- Pearson r summary -->
+      <div class="kgrid sg" id="corr-kgrid"></div>
+
+      <!-- Hora → Retención -->
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div>
+              <div class="ctit">Franja Horaria de Primer Acceso → Retención</div>
+              <div class="csub">¿El momento de entrada predice si el estudiante volverá?</div>
+            </div>
+            <span class="cbadge o" data-tip="Compara la tasa de retención multi-mes según la franja horaria en que el estudiante accedió POR PRIMERA VEZ. Si la mañana tiene mayor retención, significa que los estudiantes que entran en horario escolar tienen más apoyo docente y más probabilidad de consolidar el hábito. Este hallazgo informa cuándo debe hacerse la primera activación pedagógica.">Predictor horario</span>
+          </div>
+          <div class="cwr"><canvas id="ch-hour-ret"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div>
+              <div class="ctit">Hora Exacta (0-23h) → % Retención</div>
+              <div class="csub">Resolución horaria completa</div>
+            </div>
+            <span class="cbadge o" data-tip="Versión de alta resolución: muestra la tasa de retención para cada hora del día. Permite identificar ventanas de alta y baja efectividad pedagógica con precisión. Horas con alto uso pero baja retención son 'trampas de actividad' — muchos acceden pero no vuelven.">Alta resolución</span>
+          </div>
+          <div class="cwr"><canvas id="ch-hour-ret-exact"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Día semana → Retención -->
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div>
+              <div class="ctit">Día de Semana de Primer Acceso → Retención</div>
+              <div class="csub">¿Importa el día en que un estudiante empieza?</div>
+            </div>
+            <span class="cbadge b" data-tip="Si los estudiantes que entran por primera vez en martes o miércoles tienen mayor retención que los que entran en viernes, sugiere que el acompañamiento docente entre semana es clave. Esta información orienta cuándo lanzar campañas de activación de nuevos usuarios.">Día de entrada</span>
+          </div>
+          <div class="cwr"><canvas id="ch-dow-ret"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div>
+              <div class="ctit">Análisis por Grado — Retención y Engagement</div>
+              <div class="csub">¿Qué ciclo escolar responde mejor a la plataforma?</div>
+            </div>
+            <span class="cbadge p" data-tip="Para cada grado: tasa de retención multi-mes, promedio de sesiones y momentum reciente. Los grados con alta retención pero bajo momentum están 'estancados' en usuarios fieles pero no captando nuevos. Los de alta retención y alto momentum son el modelo a replicar.">Grado multidim.</span>
+          </div>
+          <div class="cwr"><canvas id="ch-grade-ret"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Libro → Retención -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div>
+            <div class="ctit">Libro Actual → Tasa de Retención (Top 15)</div>
+            <div class="csub">¿Qué libros/recursos tienen más estudiantes que vuelven mes a mes?</div>
+          </div>
+          <span class="cbadge t" data-tip="Los libros con mayor tasa de retención son los más 'adictivos' pedagógicamente — sus retos y contenidos enganchan al estudiante para volver. Esta información es valiosa para la selección pedagógica y para identificar qué características de contenido generan mayor hábito de práctica. Solo se muestran libros con 5+ usuarios para garantizar significancia estadística.">Predictor libro</span>
+        </div>
+        <div class="cwr"><canvas id="ch-libro-ret" style="max-height:280px"></canvas></div>
+      </div>
+
+      <!-- Grado table multidimensional -->
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div>
+            <div class="ctit">Tabla Multidimensional por Grado</div>
+            <div class="csub">Retención · Sesiones promedio · Momentum · Calificación de impacto</div>
+          </div>
+          <span class="cbadge p" data-tip="Tabla que combina cuatro dimensiones por grado: cuántos usuarios activos tiene, su tasa de retención, el promedio de sesiones por usuario y el momentum (crecimiento reciente). La 'Calificación de Impacto' es un índice sintético que combina retención y constancia para identificar los grados donde la plataforma está teniendo mayor impacto pedagógico real.">Impacto por grado</span>
+        </div>
+        <div class="tscroll">
+          <table class="tbl">
+            <thead><tr>
+              <th data-tip="Nivel escolar">Grado</th>
+              <th data-tip="Usuarios únicos activos histórico">Usuarios</th>
+              <th data-tip="Porcentaje que accedió en 2+ meses distintos — indicador de hábito consolidado">Retención</th>
+              <th data-tip="Promedio de sesiones por usuario activo — refleja la intensidad de práctica">Sesiones/usuario</th>
+              <th data-tip="Cambio en usuarios activos últimas 2 semanas vs anteriores — indica si el grado está ganando o perdiendo tracción">Momentum</th>
+              <th data-tip="Índice sintético: retención × constancia / 100. Valores altos indican impacto pedagógico real y sostenido en ese grado.">Impacto PRM</th>
+            </tr></thead>
+            <tbody id="grade-multidim-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Aceleración del colegio -->
+      <div class="ccard ccard-full" id="acceleration-card">
+        <div class="chdr">
+          <div>
+            <div class="ctit">Aceleración de Crecimiento del Colegio</div>
+            <div class="csub">Velocidad de mejora mes a mes — ¿está acelerando o desacelerando?</div>
+          </div>
+          <span class="cbadge b" data-tip="La aceleración mide si la tasa de crecimiento de usuarios está aumentando (positivo) o disminuyendo (negativo). Un colegio puede estar creciendo pero desacelerando — eso es una señal de alerta temprana. La fórmula: Aceleración = Δ% mes actual − Δ% mes anterior.">Aceleración</span>
+        </div>
+        <div id="acceleration-content"></div>
+      </div>
+
+    </div>
+
+
+    <!-- ESTUDIANTES -->
+    <div class="pane" id="pane-es">
+      <div class="shdr">👥 Lista Completa de Estudiantes</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:12px 16px">
+        <span class="flbl">Buscar</span>
+        <input type="text" class="finput" id="est-search" placeholder="Nombre o documento…"
+               oninput="filterEstudiantes()" style="min-width:200px"/>
+        <div class="fdiv"></div>
+        <span class="flbl">Grado</span>
+        <select class="fsel" id="est-grade" onchange="filterEstudiantes()">
+          <option value="all">Todos</option>
+        </select>
+        <div class="fdiv"></div>
+        <span class="flbl">Estado</span>
+        <select class="fsel" id="est-estado" onchange="this._userChanged=true;filterEstudiantes()">
+          <option value="all">Todos</option>
+          <option value="activo">Con sesiones</option>
+          <option value="nunca">Nunca accedió</option>
+        </select>
+        <div class="fsp"></div>
+        <div id="est-count" style="font-size:11px;font-weight:500;color:var(--t2);align-self:center"></div>
+      </div>
+      <div class="ccard">
+        <div class="tscroll" style="max-height:560px">
+          <table class="tbl" id="est-table">
+            <thead><tr>
+              <th>#</th>
+              <th data-tip="Nombre completo del estudiante">Nombre</th>
+              <th data-tip="Documento de identidad">Documento</th>
+              <th data-tip="Grado escolar">Grado</th>
+              <th data-tip="Último libro activo en la plataforma">Libro Actual</th>
+              <th data-tip="Número total de sesiones iniciadas en la plataforma">Sesiones</th>
+              <th data-tip="Fecha en que se creó la cuenta del estudiante en la plataforma">Fecha Registro</th>
+              <th data-tip="Última vez que el estudiante accedió a la plataforma">Último Acceso</th>
+              <th data-tip="Estado de actividad del estudiante en la plataforma">Estado</th>
+            </tr></thead>
+            <tbody id="est-tbody">
+              <tr><td colspan="8" class="nodata">Los estudiantes aparecerán al cargar los datos del colegio.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESIONES -->
+    <div class="pane" id="pane-se">
+      <div class="shdr">🕐 Franjas Horarias y Sesiones</div>
+      <div class="kgrid sg" id="skpis"></div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Sesiones por Hora del Día</div><div class="csub">Distribución en las 24h</div></div>
+            <span class="cbadge b" data-tip="Distribución horaria de ingresos. La franja pico es ideal para programar recordatorios o actividades sincrónicas. Si el pico es en madrugada puede indicar 'cumplimiento sin motivación real' — contextualizar con docentes.">Franja pico</span>
+          </div>
+          <div class="cwr"><canvas id="ch-hours"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr">
+            <div><div class="ctit">Sesiones por Día de la Semana</div><div class="csub">Patrón semanal de práctica</div></div>
+            <span class="cbadge b" data-tip="Si sábado/domingo tienen alto uso, los estudiantes practican autónomamente sin que nadie se los pida — máximo indicador de motivación intrínseca. Lunes y viernes bajos suelen ser normales en la dinámica escolar.">Patrón</span>
+          </div>
+          <div class="cwr"><canvas id="ch-dow"></canvas></div>
+        </div>
+      </div>
+      <div class="ccard ccard-full">
+        <div class="chdr">
+          <div><div class="ctit">Mapa de Calor: Hora × Día</div><div class="csub">Intensidad de uso por franja horaria</div></div>
+          <span class="cbadge b" data-tip="Cada celda = intersección hora × día. El brillo indica el número de sesiones. Las zonas más brillantes son las ventanas ideales para programar recordatorios y actividades — así llegas a los estudiantes cuando ya están conectados y receptivos.">Heatmap</span>
+        </div>
+        <div class="hmwrap"><div class="hmgrid" id="hmgrid"></div>
+          <div class="hmleg"><span style="font-size:8.5px;color:var(--t3)">Menor</span><div class="hmlegbar"></div><span style="font-size:8.5px;color:var(--t3)">Mayor</span></div>
+        </div>
+      </div>
+      <div class="ccard">
+        <div class="chdr"><div class="ctit">Últimas 100 sesiones</div></div>
+        <div class="tscroll">
+          <table class="tbl">
+            <thead><tr><th>Estudiante</th><th>Grado</th><th>Libro</th><th>Fecha</th><th>Hora</th></tr></thead>
+            <tbody id="stbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="pane" id="pane-hi">
+      <div class="shdr">📁 Histórico de Snapshots</div>
+      <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+        <button class="snap-btn" onclick="saveSnap()">📸 Guardar snapshot ahora</button>
+        <span style="font-size:10.5px;font-weight:300;color:var(--t3);max-width:380px;line-height:1.65">
+          El sistema guarda automáticamente un snapshot diario de todos los colegios a las 11 PM.<br/>
+          Este botón guarda el estado actual manualmente.
+        </span>
+      </div>
+      <div class="kgrid sg" id="hkpis"></div>
+      <div class="cgrid2">
+        <div class="ccard">
+          <div class="chdr"><div><div class="ctit">Evolución: Vendidos vs Registrados</div><div class="csub">Tendencia histórica de cobertura</div></div></div>
+          <div class="cwr"><canvas id="ch-hreg"></canvas></div>
+        </div>
+        <div class="ccard">
+          <div class="chdr"><div><div class="ctit">Métricas Avanzadas — Evolución</div><div class="csub">% Activos, Retención e Índice de Constancia</div></div></div>
+          <div class="cwr"><canvas id="ch-hadv"></canvas></div>
+        </div>
+      </div>
+      <div class="ccard">
+        <div class="chdr"><div class="ctit">Tabla de snapshots históricos</div></div>
+        <div class="tscroll">
+          <table class="tbl">
+            <thead><tr>
+              <th>Fecha</th><th>Vendidos</th><th>Registrados</th><th>% Reg.</th>
+              <th>Activos Mes</th><th>% Activos</th><th>Retención</th>
+              <th>Constancia</th><th>Power</th><th>Riesgo</th>
+            </tr></thead>
+            <tbody id="htbody">
+              <tr><td colspan="10" class="nodata">Sin snapshots. El trigger automático los genera cada noche.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  </div><!-- /school-panel -->
+
+  <!-- ══════════════════════════════════════════════
+       ADMIN PANEL — COORDINACIÓN PEDAGÓGICA RED
+  ══════════════════════════════════════════════ -->
+  <div id="admin-panel" style="display:none">
+
+    <div class="admin-tabs">
+      <button class="atbtn on" onclick="swA('ar')" id="atab-ar">🌐 Estado de la Red</button>
+      <button class="atbtn" onclick="swA('am')" id="atab-am">📊 Actividad Red</button>
+      <button class="atbtn" onclick="swA('ag')" id="atab-ag">⚠️ Intervenciones</button>
+      <button class="atbtn" onclick="swA('ak')" id="atab-ak">🏆 Rankings</button>
+      <button class="atbtn" onclick="swA('aa')" id="atab-aa">📅 Tendencias</button>
+    </div>
+
+    <div class="content">
+
+      <!-- ─── ESTADO DE LA RED ─── -->
+      <div class="apane on" id="apane-ar">
+        <div class="admin-header">
+          <div>
+            <div class="admin-title">Red Alberto Merani</div>
+            <div class="admin-sub">Visión consolidada · Plataforma Recursos Merani — Lectores Competentes</div>
+          </div>
+          <div style="display:flex;gap:9px">
+            <button class="fexport fxl" onclick="expNetExcel()">📥 Informe Excel</button>
+            <button class="fexport fpdf" onclick="expNetPDF()">🖨️ Informe PDF</button>
+          </div>
+        </div>
+
+        <!-- Semáforo visual -->
+        <div class="semaforo-row" id="semaforo-row"></div>
+
+        <!-- KPI Red -->
+        <div class="kgrid sg" id="net-kgrid"></div>
+
+        <!-- KPI por semáforo -->
+        <div class="cgrid2" style="margin-bottom:16px">
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Distribución de Colegios por Salud</div><div class="csub">% registro de la plataforma</div></div>
+              <span class="cbadge b" data-tip="Clasifica cada colegio según su porcentaje de registro: Verde ≥80% (meta cumplida), Naranja 60-79% (en proceso), Rojo &lt;60% (crítico, requiere intervención). Esta distribución permite a la coordinación priorizar sus acciones de apoyo.">Semáforo</span>
+            </div>
+            <div class="cwr"><canvas id="ch-semaforo"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">KPI: ¿Cuántos colegios aprueban?</div><div class="csub">Porcentaje de la red que supera el umbral institucional</div></div>
+              <span class="cbadge b" data-tip="Muestra qué proporción de los colegios de la Red cumple el KPI institucional (pasa el umbral mínimo de registro y actividad). El objetivo es llegar al 100% de colegios aprobando. Este es el indicador clave del impacto sistémico del programa PRM.">KPI Red</span>
+            </div>
+            <div class="cwr"><canvas id="ch-kpi-red"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Grados en la Red -->
+        <div class="ccard ccard-full">
+          <div class="chdr">
+            <div><div class="ctit">Registro por Grado — Toda la Red</div><div class="csub">Grados con mayor y menor apropiación de la plataforma en el agregado de todos los colegios</div></div>
+            <span class="cbadge b" data-tip="Muestra qué grados escolares tienen mejor adopción de la plataforma a nivel de toda la Red. Grados consistentemente bajos indican que puede haber una barrera pedagógica específica para ese nivel — útil para diseñar estrategias diferenciadas por ciclo.">Red · Grados</span>
+          </div>
+          <div class="cwr"><canvas id="ch-net-grades" style="max-height:260px"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ─── ACTIVIDAD RED ─── -->
+      <div class="apane" id="apane-am">
+        <div class="admin-header">
+          <div>
+            <div class="admin-title">Actividad de la Red</div>
+            <div class="admin-sub">Métricas de uso a nivel consolidado</div>
+          </div>
+        </div>
+        <div class="kgrid sg" id="netadv-kgrid"></div>
+        <div class="ccard ccard-full">
+          <div class="chdr">
+            <div><div class="ctit">Usuarios únicos por mes — Toda la Red</div><div class="csub">Evolución histórica de participación en la plataforma</div></div>
+            <span class="cbadge b" data-tip="Evolución del número de estudiantes únicos que practicaron en la plataforma cada mes, sumando todos los colegios de la Red. Una curva creciente sostenida confirma que el programa PRM está escalando exitosamente a nivel sistémico.">Global Red</span>
+          </div>
+          <div class="cwr"><canvas id="ch-net-monthly" style="max-height:280px"></canvas></div>
+        </div>
+        <div class="cgrid2">
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Actividad por Hora del Día — Red</div><div class="csub">Franja horaria pico de toda la Red</div></div>
+              <span class="cbadge b" data-tip="Distribución horaria de todas las sesiones de la Red. La franja pico es el momento de mayor disposición cognitiva de los estudiantes para los retos de pensamiento. Útil para programar campañas o recordatorios masivos a todos los colegios.">Horas Red</span>
+            </div>
+            <div class="cwr"><canvas id="ch-net-hours"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Actividad por Día de la Semana — Red</div><div class="csub">Patrón semanal de práctica en la plataforma</div></div>
+              <span class="cbadge b" data-tip="Patrón semanal de acceso a nivel de toda la Red. Permite diseñar campañas de motivación en los días de menor actividad y reconocimientos en los de mayor. Un alto uso en fin de semana a nivel de Red es un indicador excepcional de motivación autónoma generalizada.">DOW Red</span>
+            </div>
+            <div class="cwr"><canvas id="ch-net-dow"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── INTERVENCIONES ─── -->
+      <div class="apane" id="apane-ag">
+        <div class="admin-header">
+          <div>
+            <div class="admin-title">Colegios que Necesitan Intervención</div>
+            <div class="admin-sub">Priorización pedagógica para el equipo de consultores</div>
+          </div>
+        </div>
+        <div class="cgrid3" id="intervention-kpis" style="margin-bottom:16px"></div>
+        <div class="ccard ccard-full">
+          <div class="chdr">
+            <div><div class="ctit">Matriz de Priorización Pedagógica</div>
+            <div class="csub">Ordenado por urgencia de intervención — del más crítico al más avanzado</div></div>
+            <span class="cbadge r" data-tip="La matriz clasifica cada colegio según tres niveles de urgencia: Crítico (&lt;30% de registro), Alta (&lt;50%) y Media (&lt;80%). Cada nivel tiene una acción pedagógica recomendada diferente. La coordinación puede asignar consultores priorizando los rojos primero.">Prioridad</span>
+          </div>
+          <div class="tscroll" style="max-height:480px">
+            <table class="tbl" id="intervention-table">
+              <thead><tr>
+                <th data-tip="Nombre de la institución educativa">Colegio</th>
+                <th data-tip="Código único de identificación en la Red">Código</th>
+                <th data-tip="Porcentaje de estudiantes con cuenta activa sobre el total de licencias">% Registro</th>
+                <th data-tip="Estudiantes que accedieron a la plataforma este mes">Activos Mes</th>
+                <th data-tip="Días distintos en que hubo actividad — refleja continuidad pedagógica">Días Activos</th>
+                <th data-tip="Nivel de urgencia de la intervención pedagógica requerida">Prioridad</th>
+                <th data-tip="Acción pedagógica específica recomendada para la coordinadora y su equipo">Acción Recomendada</th>
+              </tr></thead>
+              <tbody id="intervention-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── RANKINGS ─── -->
+      <div class="apane" id="apane-ak">
+        <div class="admin-header">
+          <div>
+            <div class="admin-title">Rankings de la Red</div>
+            <div class="admin-sub">Líderes y rezagados — insumo para el reconocimiento y el acompañamiento</div>
+          </div>
+        </div>
+        <div class="cgrid2">
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Top 10 Colegios — Mayor % Registro</div>
+              <div class="csub">Instituciones modelo de apropiación de la plataforma</div></div>
+              <span class="cbadge t" data-tip="Los colegios líderes en registro tienen estrategias de activación replicables. La coordinadora puede invitarlos a compartir su metodología con el resto de la Red en encuentros pedagógicos o mediante visitas de pares.">🏆 Líderes</span>
+            </div>
+            <div class="tscroll"><table class="tbl" id="top-rank-table"></table></div>
+          </div>
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Top 10 Colegios — Mayor Actividad</div>
+              <div class="csub">Colegios con más estudiantes activos este mes</div></div>
+              <span class="cbadge t" data-tip="Los colegios con más usuarios activos este mes tienen una estrategia de motivación continua que funciona. Sus docentes son los mejores embajadores del programa para capacitar a otros.">🔥 Más activos</span>
+            </div>
+            <div class="tscroll"><table class="tbl" id="activos-rank-table"></table></div>
+          </div>
+        </div>
+        <div class="ccard ccard-full">
+          <div class="chdr">
+            <div><div class="ctit">Vista Completa de la Red — Todos los Colegios</div>
+            <div class="csub">Tabla ordenable por cualquier indicador</div></div>
+          </div>
+          <div class="tscroll" style="max-height:420px">
+            <table class="tbl" id="full-rank-table">
+              <thead><tr>
+                <th>#</th><th>Colegio</th><th>% Registro</th><th>Registrados</th>
+                <th>Activos Mes</th><th>Días Activos</th><th>KPI</th><th>Estado</th>
+              </tr></thead>
+              <tbody id="full-rank-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TENDENCIAS ─── -->
+      <div class="apane" id="apane-aa">
+        <div class="admin-header">
+          <div>
+            <div class="admin-title">Tendencias de la Red</div>
+            <div class="admin-sub">Evolución temporal para la toma de decisiones estratégicas</div>
+          </div>
+        </div>
+        <div class="ccard ccard-full">
+          <div class="chdr">
+            <div><div class="ctit">Actividad Diaria de la Red — Últimos 60 días</div>
+            <div class="csub">Usuarios únicos por día en toda la Red</div></div>
+            <span class="cbadge b" data-tip="Curva de actividad diaria agregada de toda la Red. Permite detectar tendencias macro, el impacto de campañas específicas o eventos externos que afectan el uso. Una caída sostenida de 5+ días requiere comunicación proactiva a todos los colegios.">Diario Red</span>
+          </div>
+          <div class="cwr"><canvas id="ch-net-daily" style="max-height:260px"></canvas></div>
+        </div>
+        <div class="cgrid2">
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Progreso de Colegios hacia el KPI</div>
+              <div class="csub">Distribución del % de registro en todos los colegios</div></div>
+              <span class="cbadge b" data-tip="Histograma que muestra cómo se distribuyen los colegios según su % de registro. Una distribución sesgada hacia la derecha (altos porcentajes) indica madurez del programa. Una distribución plana o sesgada a la izquierda indica que el programa aún no ha penetrado homogéneamente en la Red.">Distribución</span>
+            </div>
+            <div class="cwr"><canvas id="ch-net-dist"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="chdr">
+              <div><div class="ctit">Grado de mayor apropiación en la Red</div>
+              <div class="csub">¿En qué niveles está impactando más la plataforma?</div></div>
+              <span class="cbadge p" data-tip="Muestra qué grados tienen más usuarios activos a nivel de toda la Red. Si los grados superiores lideran, la plataforma está siendo mejor aprovechada en bachillerato. Si los inferiores lideran, el impacto se concentra en primaria. Útil para diseñar estrategias diferenciadas por ciclo.">Por ciclo</span>
+            </div>
+            <div class="cwr"><canvas id="ch-net-grade-eng"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /admin content -->
+  </div><!-- /admin-panel -->
+</div><!-- /app -->
+
+<script>
+
+/* ══ GAS PROXY — simula google.script.run para GitHub Pages ══
+   Solo se activa cuando el HTML se sirve desde fuera de GAS (GitHub, etc.)
+   Dentro de GAS, google.script.run nativo ya existe y se respeta.
+══ */
+var GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzJmjk8teNhbPKJrz3rQpTz3lgyGTsJj4sYmzM9P9dDuVvbTemqeKZ2IK38DrF3AHhN/exec';
+
+// Detectar si estamos DENTRO de GAS (google.script.run nativo disponible)
+// Si es así, no tocamos nada. Si es GitHub/externo, activamos el proxy JSONP.
+var _isInsideGAS = (typeof google !== 'undefined' && google.script && typeof google.script.run === 'object');
+
+function _gasRun() {
+  var _onSuccess = null, _onFailure = null;
+  var proxy = {
+    withSuccessHandler: function(fn){ _onSuccess=fn; return proxy; },
+    withFailureHandler: function(fn){ _onFailure=fn; return proxy; }
+  };
+  // Dynamically create method for each known function
+  ['loginColegio','getSchoolBasic','getSchoolRich','getAllDataForNetwork',
+   'getExportDataForClient','saveHistorySnapshot','getHistory','limpiarCache'
+  ].forEach(function(fnName){
+    proxy[fnName] = function(){
+      var args = Array.prototype.slice.call(arguments);
+      var cbName = '__cb_'+fnName+'_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+      window[cbName] = function(data){
+        try{ delete window[cbName]; }catch(e){}
+        var s = document.getElementById('__gas_script_'+cbName);
+        if(s) document.head.removeChild(s);
+        if(data && data.__error){ if(_onFailure) _onFailure({message:data.__error}); return; }
+        if(_onSuccess) _onSuccess(data);
+      };
+      var url = GAS_EXEC_URL
+        + '?callback=' + encodeURIComponent(cbName)
+        + '&action='   + encodeURIComponent(fnName)
+        + '&args='     + encodeURIComponent(JSON.stringify(args));
+      var el = document.createElement('script');
+      el.id  = '__gas_script_' + cbName;
+      el.onerror = function(){
+        try{ delete window[cbName]; document.head.removeChild(el); }catch(e){}
+        if(_onFailure) _onFailure({message:'Error de conexión con el servidor.'});
+      };
+      el.src = url;
+      document.head.appendChild(el);
+    };
+  });
+  return proxy;
+}
+if (!_isInsideGAS) {
+  // Solo aplicar proxy si estamos fuera de GAS
+  if (typeof google === 'undefined') { window.google = {}; }
+  if (!google.script) { google.script = {}; }
+  Object.defineProperty(google.script, 'run', {
+    get: function(){ return _gasRun(); }
+  });
+}
+
+try{if(window.ChartDataLabels)Chart.register(ChartDataLabels);}catch(e){};
+
+
+/* ══ STATE ══ */
+var S={codigo:null,colegio:null,isAdmin:false,ana:null,adv:null,mon:null,yoy:null,stats:null,corr:null,baseComplete:null,sess:[],hist:[],fsess:[],charts:{},net:null,netAdv:null,velocity:[]};
+
+/* ══ PARTICLE BG ══ */
+(function(){
+  var cv=document.getElementById('bgc'),ctx=cv.getContext('2d'),W,H,pts=[];
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  function init(){
+    resize();
+    pts=Array.from({length:55},function(){
+      return{x:Math.random()*W,y:Math.random()*H,
+        vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,
+        r:Math.random()*1+.3,o:Math.random()*.3+.1};
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(function(p){
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(23,180,232,'+p.o+')';ctx.fill();
+    });
+    pts.forEach(function(a,i){
+      for(var j=i+1;j<pts.length;j++){
+        var b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+        if(d<90){
+          ctx.strokeStyle='rgba(23,180,232,'+(0.04*(1-d/90))+')';
+          ctx.lineWidth=.3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+        }
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);init();draw();
+})();
+
+/* ══ CLOCK ══ */
+setInterval(function(){
+  var el=document.getElementById('ttime');
+  if(el)el.textContent=new Date().toLocaleString('es-CO',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+},1000);
+
+/* ══ TOOLTIP ══ */
+(function(){
+  var tt=document.getElementById('tt'),ht=null;
+  document.addEventListener('mouseover',function(e){
+    var el=e.target.closest('[data-tip]');
+    if(!el)return;
+    clearTimeout(ht);
+    var txt=el.getAttribute('data-tip');if(!txt)return;
+    tt.textContent=txt;tt.classList.add('show');pos(el);
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!tt.classList.contains('show'))return;
+    var el=e.target.closest('[data-tip]');
+    if(!el)ht=setTimeout(function(){tt.classList.remove('show');},80);
+    else pos(el);
+  });
+  document.addEventListener('mouseout',function(e){
+    if(e.target.closest('[data-tip]'))ht=setTimeout(function(){tt.classList.remove('show');},100);
+  });
+  function pos(el){
+    var r=el.getBoundingClientRect(),ttW=285;
+    tt.style.width=ttW+'px';
+    var ttH=tt.offsetHeight||80;
+    var sy=window.pageYOffset||document.documentElement.scrollTop||0;
+    var sx=window.pageXOffset||document.documentElement.scrollLeft||0;
+    var top=r.top-ttH-10+sy;
+    var left=r.left+(r.width/2)-(ttW/2)+sx;
+    if(r.top-ttH-10<8)top=r.bottom+10+sy;
+    if(left<8)left=8;
+    var ml=window.innerWidth-ttW-8;if(left>ml)left=ml;
+    tt.style.top=top+'px';tt.style.left=left+'px';
+  }
+})();
+
+/* ══ HELPERS ══ */
+function toggleCust(){
+  var v=document.getElementById('fp').value,c=v==='custom';
+  document.getElementById('ffrom').style.display=c?'':'none';
+  document.getElementById('fto').style.display=c?'':'none';
+}
+function lov(m){document.getElementById('lmsg').textContent=m||'…';document.getElementById('lov').classList.add('on');}
+function hov(){document.getElementById('lov').classList.remove('on');}
+function toast(m,t){
+  var tc=document.getElementById('tc'),el=document.createElement('div');
+  el.className='toast '+(t||'i');
+  el.innerHTML='<span>'+(t==='s'?'✅':t==='e'?'❌':'ℹ️')+'</span><span>'+m+'</span>';
+  tc.appendChild(el);setTimeout(function(){el.remove();},4500);
+}
+function lerr(m){var e=document.getElementById('lerr');e.textContent=m;e.classList.add('on');setTimeout(function(){e.classList.remove('on');},4000);}
+function dC(k){if(S.charts[k]){try{S.charts[k].destroy();}catch(e){}delete S.charts[k];}}
+function mode(arr){var f={};arr.forEach(function(v){f[v]=(f[v]||0)+1;});return Object.keys(f).reduce(function(a,b){return f[a]>f[b]?a:b;});}
+var MES=['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function fmtM(m){var p=String(m).split('-');return (MES[parseInt(p[1],10)]||p[1])+' '+p[0];}
+function fmtD(d){var p=String(d).split('-');return p[2]+'/'+(MES[parseInt(p[1],10)]||p[1]);}
+function kval(v){
+  var s=String(v);
+  var cls=s.length>7?'sm':s.length>4?'med':'num';
+  return '<div class="kval '+cls+'">'+v+'</div>';
+}
+
+/* Base chart options */
+var BP={
+  legend:{position:'bottom',labels:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:11},padding:12}},
+  tooltip:{backgroundColor:'rgba(9,21,38,.96)',titleColor:'#e8f0fb',bodyColor:'#7090b8',
+    borderColor:'rgba(23,180,232,.14)',borderWidth:1,padding:10,cornerRadius:8,
+    titleFont:{family:'Montserrat Alternates',weight:'bold',size:12},
+    bodyFont:{family:'Montserrat',weight:'300',size:11}},
+  datalabels:{display:false}
+};
+var BS={
+  x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10}}},
+  y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10}}}
+};
+function cO(overP,overS){
+  var pp=overP||{};
+  return{responsive:true,maintainAspectRatio:true,
+    plugins:{
+      legend:pp.legend||BP.legend,tooltip:pp.tooltip||BP.tooltip,
+      datalabels:pp.datalabels!==undefined?pp.datalabels:BP.datalabels
+    },
+    scales:overS!==false?(overS||BS):undefined
+  };
+}
+
+/* Modal helpers */
+function openModal(id){document.getElementById(id).classList.add('on');}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+
+/* Excel modal */
+var xselected='all';
+function selXOpt(btn){
+  document.querySelectorAll('#xopts .mopt').forEach(function(b){b.classList.remove('sel');});
+  btn.classList.add('sel');xselected=btn.getAttribute('data-val');
+  document.getElementById('xcustom').className='custom-dates'+(xselected==='custom'?' on':'');
+}
+function doExportExcel(){
+  if(!S.codigo){toast('Primero inicia sesión','e');return;}
+  closeModal('xmodal');
+  lov('Preparando datos…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      hov();
+      if(!r||r===null){toast('Sin respuesta. Intenta de nuevo.','e');return;}
+      if(!r.ok){toast('Error: '+(r.msg||'desconocido'),'e');return;}
+      buildExcelStyled(r);
+    })
+    .withFailureHandler(function(e){hov();toast('Error: '+e.message,'e');})
+    .getExportDataForClient(S.codigo, xselected, '', '');
+}
+
+function buildExcelStyled(r){
+  if(typeof XLSXStyle === 'undefined' && typeof XLSX === 'undefined'){
+    toast('Librería no disponible. Reintenta.','e'); return;
+  }
+  var X = typeof XLSXStyle !== 'undefined' ? XLSXStyle : XLSX;
+
+  // ── Estilos ──────────────────────────────────────────────
+  var S_HDR  = { font:{bold:true,color:{rgb:'FFFFFF'},sz:12}, fill:{fgColor:{rgb:'050d1a'}}, alignment:{horizontal:'center',wrapText:true} };
+  var S_HDR2 = { font:{bold:true,color:{rgb:'FFFFFF'},sz:10}, fill:{fgColor:{rgb:'0e2a52'}}, alignment:{wrapText:true} };
+  var S_HDR3 = { font:{bold:true,color:{rgb:'FFFFFF'},sz:10}, fill:{fgColor:{rgb:'1a7a4a'}}, alignment:{wrapText:true} };
+  var S_HDR4 = { font:{bold:true,color:{rgb:'FFFFFF'},sz:10}, fill:{fgColor:{rgb:'8b1a1a'}}, alignment:{wrapText:true} };
+  var S_HDR5 = { font:{bold:true,color:{rgb:'FFFFFF'},sz:10}, fill:{fgColor:{rgb:'7a5800'}}, alignment:{wrapText:true} };
+  var S_SUB  = { font:{italic:true,sz:9,color:{rgb:'444444'}}, fill:{fgColor:{rgb:'e8f0ff'}}, alignment:{wrapText:true} };
+  var S_ROWB = { fill:{fgColor:{rgb:'f4f6fb'}} };
+  var S_ROWW = { fill:{fgColor:{rgb:'FFFFFF'}} };
+  var S_GRN  = { fill:{fgColor:{rgb:'edfff5'}} };
+  var S_RED  = { fill:{fgColor:{rgb:'fff0f0'}} };
+  var S_YEL  = { fill:{fgColor:{rgb:'fffaeb'}} };
+  var S_BOLD = { font:{bold:true} };
+  var S_NUM  = { font:{bold:true,sz:11,color:{rgb:'0e2a52'}}, alignment:{horizontal:'center'} };
+
+  function cell(v, s){ return { v:v, t:typeof v==='number'?'n':'s', s:s||{} }; }
+  function hdrCell(v,s){ return cell(v,s||S_HDR2); }
+
+  function makeSheet(rows){
+    // rows = array of arrays of {v,s} or plain values
+    var ws = {};
+    var maxC = 0;
+    rows.forEach(function(row,r){
+      if(row.length > maxC) maxC = row.length;
+      row.forEach(function(cv,c){
+        var addr = X.utils.encode_cell({r:r,c:c});
+        if(cv && typeof cv === 'object' && 'v' in cv){
+          ws[addr] = cv;
+        } else {
+          ws[addr] = {v:cv===null||cv===undefined?'':cv, t:typeof cv==='number'?'n':'s'};
+        }
+      });
+    });
+    ws['!ref'] = X.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:maxC-1}});
+    return ws;
+  }
+
+  function colWidths(ws, rows){
+    var w = [];
+    rows.forEach(function(row){
+      row.forEach(function(cv,c){
+        var len = String(cv&&typeof cv==='object'?cv.v:cv||'').length;
+        if(!w[c]||len>w[c]) w[c]=len;
+      });
+    });
+    ws['!cols'] = w.map(function(l){ return {wch:Math.min((l||8)+2,45)}; });
+    return ws;
+  }
+
+  var wb = X.utils.book_new();
+  var now = new Date();
+
+  // ════════════ HOJA 1 — PANORAMA ════════════
+  var p = r.panorama;
+  var s1rows = [
+    [cell('INFORME RECURSOS MERANI — LECTORES COMPETENTES', S_HDR),'','',''],
+    [cell(r.colegio, {font:{bold:true,sz:11},fill:{fgColor:{rgb:'e8f0ff'}}}),'','',''],
+    [cell('Período: '+r.periodo+'   ·   Generado: '+r.fechaGen, {font:{sz:9,color:{rgb:'555555'}},fill:{fgColor:{rgb:'f0f4ff'}}}),'','',''],
+    [cell('La Plataforma Recursos Merani acompaña a los estudiantes en el desarrollo de sus habilidades de pensamiento mediante retos gamificados.',S_SUB),'','',''],
+    ['','','',''],
+    [cell('¿QUÉ ESTÁ PASANDO EN EL COLEGIO?',S_HDR2),'','',''],
+    [hdrCell('¿Qué queremos saber?'),hdrCell('El dato'),hdrCell('Lo que significa'),'']
+  ];
+  p.rows.forEach(function(row,i){
+    s1rows.push([
+      cell(row[0], i%2===0?S_ROWB:S_ROWW),
+      cell(row[1], Object.assign({},i%2===0?S_ROWB:S_ROWW,{font:{bold:true,sz:11,color:{rgb:'0e2a52'}}})),
+      cell(row[2], i%2===0?S_ROWB:S_ROWW),
+      ''
+    ]);
+  });
+  s1rows.push(['','','','']);
+  s1rows.push([cell('¿CÓMO ESTÁ CADA GRADO?',S_HDR2),'','','']);
+  s1rows.push([hdrCell('Grado'),hdrCell('Participando'),hdrCell('Sin iniciar'),hdrCell('Situación')]);
+
+  // grade rows
+  var gradeSessionMap={};
+  // reuse from r.listaCompleta — extract grade counts
+  (r.listaCompleta.rows||[]).forEach(function(row){
+    var g=row[2]; if(!g)return;
+    if(!gradeSessionMap[g])gradeSessionMap[g]={activos:0,sin:0};
+    if(row[7]==='Aún no ha iniciado')gradeSessionMap[g].sin++;
+    else gradeSessionMap[g].activos++;
+  });
+  Object.keys(gradeSessionMap).sort().forEach(function(g,i){
+    var gd=gradeSessionMap[g];
+    var sit=gd.sin===0?'¡Todos participando! 🌟':gd.activos===0?'Ninguno ha iniciado 🔴':gd.sin>gd.activos?'Más de la mitad sin iniciar ⚠️':'Mayoría participando ✅';
+    var bg=gd.sin===0?'edfff5':gd.activos===0?'fff0f0':gd.sin>gd.activos?'fffaeb':'f4f6fb';
+    var s={fill:{fgColor:{rgb:bg}}};
+    s1rows.push([cell(g,s),cell(gd.activos,Object.assign({},s,{font:{bold:true,color:{rgb:'1a7a4a'}}})),cell(gd.sin,Object.assign({},s,{font:{bold:true,color:{rgb:'8b1a1a'}}})),cell(sit,s)]);
+  });
+  s1rows.push(['','','','']);
+  s1rows.push([cell('💡 RECOMENDACIÓN: Comparte este informe con los docentes de aula. El mayor impacto se logra cuando el docente acompaña a sus estudiantes en los primeros retos.',{font:{italic:true,sz:9,color:{rgb:'444444'}},fill:{fgColor:{rgb:'fffaeb'}}}),'','','']);
+
+  var ws1 = makeSheet(s1rows);
+  ws1['!merges'] = [{s:{r:0,c:0},e:{r:0,c:3}},{s:{r:1,c:0},e:{r:1,c:3}},{s:{r:2,c:0},e:{r:2,c:3}},{s:{r:3,c:0},e:{r:3,c:3}},{s:{r:5,c:0},e:{r:5,c:3}}];
+  ws1['!cols'] = [{wch:45},{wch:12},{wch:45},{wch:22}];
+  ws1['!rows'] = [{hpt:20},{hpt:18},{hpt:14},{hpt:36}];
+  X.utils.book_append_sheet(wb, ws1, 'Panorama del Colegio');
+
+  // ════════════ HOJA 2 — QUIÉNES FALTAN ════════════
+  var sf = r.sinSesion;
+  var s2rows = [
+    [cell('ESTUDIANTES QUE AÚN NO HAN INICIADO NINGÚN RETO — '+sf.rows.length+' estudiantes', S_HDR4),'','','',''],
+    [cell('Tienen acceso pero no han resuelto ningún reto. Recomendación: el docente los acompaña en su primer acceso.',{font:{italic:true,sz:9},fill:{fgColor:{rgb:'fff0f0'}}}),'','','',''],
+    ['','','','',''],
+    [hdrCell('Nombre completo',S_HDR4),hdrCell('Documento',S_HDR4),hdrCell('Grado',S_HDR4),hdrCell('Fecha de Registro',S_HDR4),hdrCell('Acción sugerida',S_HDR4)]
+  ];
+  sf.rows.forEach(function(row,i){
+    var s=i%2===0?S_RED:{fill:{fgColor:{rgb:'FFFFFF'}}};
+    s2rows.push(row.map(function(v){return cell(v,s);}));
+  });
+  var ws2=makeSheet(s2rows); colWidths(ws2,s2rows);
+  ws2['!merges']=[{s:{r:0,c:0},e:{r:0,c:4}},{s:{r:1,c:0},e:{r:1,c:4}}];
+  ws2['!cols']=[{wch:30},{wch:14},{wch:12},{wch:14},{wch:35}];
+  X.utils.book_append_sheet(wb, ws2, 'Quiénes faltan');
+
+  // ════════════ HOJA 3 — NECESITAN APOYO ════════════
+  var sa = r.atRisk;
+  var s3rows=[
+    [cell('ESTUDIANTES SIN ACTIVIDAD EN MÁS DE 2 SEMANAS — '+sa.rows.length+' estudiantes',S_HDR5),'','','','',''],
+    [cell('Empezaron pero se desconectaron. Un mensaje del docente puede reactivarlos.',{font:{italic:true,sz:9},fill:{fgColor:{rgb:'fffaeb'}}}),'','','','',''],
+    ['','','','','',''],
+    [hdrCell('Nombre completo',S_HDR5),hdrCell('Documento',S_HDR5),hdrCell('Grado',S_HDR5),hdrCell('Fecha Registro',S_HDR5),hdrCell('Último acceso',S_HDR5),hdrCell('Días sin actividad',S_HDR5)]
+  ];
+  sa.rows.forEach(function(row,i){
+    var s=i%2===0?S_YEL:{fill:{fgColor:{rgb:'FFFFFF'}}};
+    s3rows.push(row.map(function(v){return cell(v,s);}));
+  });
+  var ws3=makeSheet(s3rows);
+  ws3['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}},{s:{r:1,c:0},e:{r:1,c:5}}];
+  ws3['!cols']=[{wch:30},{wch:14},{wch:12},{wch:14},{wch:14},{wch:16}];
+  X.utils.book_append_sheet(wb, ws3, 'Necesitan apoyo');
+
+  // ════════════ HOJA 4 — PARA RECONOCER ════════════
+  var st = r.top10;
+  var s4rows=[
+    [cell('ESTUDIANTES DESTACADOS — PARA RECONOCIMIENTO PÚBLICO',S_HDR3),'','','','','',''],
+    [cell('Reconocerlos en izada o tablón tiene efecto multiplicador en toda la institución.',{font:{italic:true,sz:9},fill:{fgColor:{rgb:'edfff5'}}}),'','','','','',''],
+    ['','','','','','',''],
+    [hdrCell('#',S_HDR3),hdrCell('Nombre',S_HDR3),hdrCell('Grado',S_HDR3),hdrCell('Cód. Libro',S_HDR3),hdrCell('Libro',S_HDR3),hdrCell('Retos',S_HDR3),hdrCell('Nivel',S_HDR3)]
+  ];
+  st.rows.forEach(function(row,i){
+    var sess=row[5]||0;
+    var bg=sess>=10?'edfff5':sess>=5?'f0fff4':sess>=2?'fffaeb':'f9f9f9';
+    var s={fill:{fgColor:{rgb:bg}}};
+    s4rows.push([
+      cell(row[0],Object.assign({},s,{font:{bold:true,color:{rgb:'1a7a4a'}},alignment:{horizontal:'center'}})),
+      cell(row[1],Object.assign({},s,{font:{bold:true}})),
+      cell(row[2],s),cell(row[3],s),cell(row[4],s),
+      cell(row[5],Object.assign({},s,{font:{bold:true,sz:11},alignment:{horizontal:'center'}})),
+      cell(row[6],s)
+    ]);
+  });
+  var ws4=makeSheet(s4rows);
+  ws4['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}},{s:{r:1,c:0},e:{r:1,c:6}}];
+  ws4['!cols']=[{wch:5},{wch:30},{wch:12},{wch:12},{wch:18},{wch:8},{wch:18}];
+  X.utils.book_append_sheet(wb, ws4, 'Para reconocer');
+
+  // ════════════ HOJA 5 — LISTA COMPLETA ════════════
+  var lc = r.listaCompleta;
+  var s5rows=[
+    [cell('LISTA COMPLETA DE ESTUDIANTES',S_HDR),'','','','','','',''],
+    [cell('Período: '+r.periodo+'   ·   Total: '+lc.rows.length+' estudiantes',{font:{sz:9},fill:{fgColor:{rgb:'e8f0ff'}}}),'','','','','','',''],
+    ['','','','','','','',''],
+    lc.headers.map(function(h){return hdrCell(h,S_HDR2);})
+  ];
+  lc.rows.forEach(function(row,i){
+    var estado=String(row[7]||'');
+    var bg=estado.indexOf('Sin actividad')>=0?'fffaeb':estado.indexOf('no ha iniciado')>=0?'fff0f0':i%2===0?'f4f6fb':'FFFFFF';
+    var s={fill:{fgColor:{rgb:bg}}};
+    s5rows.push(row.map(function(v,ci){
+      if(ci===7) return cell(v,Object.assign({},s,{font:{bold:true}}));
+      return cell(v,s);
+    }));
+  });
+  var ws5=makeSheet(s5rows);
+  ws5['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}},{s:{r:1,c:0},e:{r:1,c:7}}];
+  ws5['!cols']=[{wch:30},{wch:14},{wch:12},{wch:12},{wch:18},{wch:14},{wch:14},{wch:22}];
+  X.utils.book_append_sheet(wb, ws5, 'Lista completa');
+
+  // ════════════ DESCARGAR ════════════
+  var fn='Informe_Recursos_Merani_'
+    +r.colegio.replace(/[^a-zA-Z0-9]/g,'_').substring(0,18)
+    +'_'+r.periodo.replace(/[^a-zA-Z0-9\s]/g,'_')+'.xlsx';
+  X.writeFile(wb, fn);
+  toast('Excel descargado ✅','s');
+}
+
+function buildExcelClient(r){
+  if(typeof XLSX==='undefined'){toast('SheetJS cargando, reintenta en 2 seg','i');return;}
+  try{
+    var wb=XLSX.utils.book_new();
+    function ws(data,name){
+      var s=XLSX.utils.aoa_to_sheet(data);
+      var mw={};
+      data.forEach(function(row){(row||[]).forEach(function(c,ci){var l=String(c||'').length;if(!mw[ci]||l>mw[ci])mw[ci]=l;});});
+      s['!cols']=Object.keys(mw).map(function(ci){return{wch:Math.min(Number(mw[ci])+2,42)};});
+      XLSX.utils.book_append_sheet(wb,s,name);
+    }
+    var info=[['INFORME RECURSOS MERANI'],[r.colegio],['Período: '+r.periodo+'  ·  '+r.fechaGen],['']];
+    ws(info.concat([r.panorama.headers],r.panorama.rows),'Panorama');
+    ws([['Quiénes faltan — '+r.sinSesion.rows.length+' estudiantes'],[''],r.sinSesion.headers].concat(r.sinSesion.rows),'Quiénes faltan');
+    ws([['Necesitan apoyo — '+r.atRisk.rows.length+' estudiantes'],[''],r.atRisk.headers].concat(r.atRisk.rows),'Necesitan apoyo');
+    ws([['Para reconocer'],[''],r.top10.headers].concat(r.top10.rows),'Para reconocer');
+    ws([['Lista completa'],['Período: '+r.periodo],[''],r.listaCompleta.headers].concat(r.listaCompleta.rows),'Lista completa');
+    var fn='Informe_Recursos_Merani_'+r.colegio.replace(/[^a-zA-Z0-9]/g,'_').substring(0,18)+'_'+r.periodo.replace(/\s/g,'_')+'.xlsx';
+    XLSX.writeFile(wb,fn);
+    toast('Descargado ✅','s');
+  }catch(e){toast('Error: '+e.message,'e');}
+}
+
+
+/* PDF modal */
+var pselected='all';
+function selPOpt(btn){
+  document.querySelectorAll('#popts .mopt').forEach(function(b){b.classList.remove('sel');});
+  btn.classList.add('sel');pselected=btn.getAttribute('data-val');
+  document.getElementById('pcustom').className='custom-dates'+(pselected==='custom'?' on':'');
+}
+function doExportPDF(){
+  if(!S.ana){toast('Sin datos para exportar','e');return;}
+  closeModal('pmodal');
+  buildPDF(pselected,document.getElementById('pfrom').value,document.getElementById('pto').value);
+}
+
+/* ══ LOGIN ══ */
+function doLogin(){
+  var c=document.getElementById('cinput').value.trim();
+  if(!c){lerr('Ingresa el código del colegio.');return;}
+  lov('Verificando acceso…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      hov();
+      if(r.ok){
+        S.codigo=c;S.colegio=r.colegio;S.isAdmin=!!r.isAdmin;
+        document.getElementById('tschool').textContent=r.colegio+(r.isAdmin?'':' · '+c);
+        document.getElementById('login').classList.add('out');
+        document.getElementById('app').classList.add('on');
+        if(S.isAdmin){
+          document.getElementById('admin-panel').style.display='block';
+          document.getElementById('school-panel').style.display='none';
+          setTimeout(loadAdmin,300);
+        } else {
+          document.getElementById('admin-panel').style.display='none';
+          document.getElementById('school-panel').style.display='block';
+          setTimeout(loadDash,300);
+        }
+      } else {lerr(r.msg||'Código no válido.');}
+    })
+    .withFailureHandler(function(e){hov();lerr('Error: '+e.message);})
+    .loginColegio(c);
+}
+function doLogout(){
+  Object.keys(S.charts).forEach(function(k){try{S.charts[k].destroy();}catch(e){}});
+  S={codigo:null,colegio:null,isAdmin:false,ana:null,adv:null,mon:null,yoy:null,sess:[],hist:[],fsess:[],charts:{},net:null,netAdv:null};
+  document.getElementById('admin-panel').style.display='none';
+  document.getElementById('school-panel').style.display='block';
+  document.getElementById('login').classList.remove('out');
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('cinput').value='';
+  sw('ov');
+}
+
+/* ══ CARGA EN DOS FASES ══
+   Fase 1 (rápida): KPIs + gráficas base → visible en segundos
+   Fase 2 (enriquecida): métricas avanzadas → se carga después
+══════════════════════════════════════════════════════════ */
+function loadDash(){
+  lov('Conectando con Panel Recursos Merani…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      hov();
+      if(!r || r === null){
+        toast('⟳ Cargando datos por primera vez — puede tardar hasta 30s…','i');
+        // Retry after 3s on first cold start
+        setTimeout(function(){ loadDash(); }, 3500);
+        return;
+      }
+      if(!r.ok){toast('Error: '+(r.msg||'desconocido'),'e');return;}
+      // Phase 1: render immediately with basic data
+      S.ana  = r.ana  || null;
+      S.adv          = r.adv          || null;
+      S.baseComplete = r.baseComplete  || null;
+      S.sess = r.sessions || [];
+      S.hist = r.history  || [];
+      S.fsess= [].concat(S.sess);
+      fillLibros();
+      applyF(); // applies 'Año actual' filter before first render
+      toast('Vista rápida lista ⚡','s');
+      // Phase 2: load rich metrics in background
+      loadDashRich();
+    })
+    .withFailureHandler(function(e){hov();toast('Error: '+e.message,'e');})
+    .getSchoolBasic(S.codigo);
+}
+
+function loadDashRich(){
+  document.getElementById('tab-mo') && (document.getElementById('tab-mo').textContent='📅 Cargando…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      document.getElementById('tab-mo') && (document.getElementById('tab-mo').innerHTML='📅 Participación Mensual');
+      if(!r || !r.ok) return;
+      S.mon   = r.mon   || null;
+      S.yoy   = r.yoy   || null;
+      S.stats = r.stats || null;
+      S.corr  = r.corr  || null;
+      // Update sessions with richer set
+      if(r.sessions && r.sessions.length > S.sess.length){
+        S.sess = r.sessions;
+        fillLibros();
+        applyF(); // re-apply year filter on richer session set
+      } else {
+        renderMO(); renderYY(); renderAV(); renderST(); renderCO(); renderES();
+      }
+      // Si la pestaña activa es Participación Mensual, ya tiene datos ahora
+      var activeTab = document.querySelector('.tbtn.on');
+      if(activeTab && activeTab.id === 'tab-mo') renderMO();
+      toast('Análisis avanzado listo ✅','s');
+    })
+    .withFailureHandler(function(e){ console.log('Rich load error (non-critical):', e.message); })
+    .getSchoolRich(S.codigo);
+}
+function fillLibros(){
+  var ls=Array.from(new Set(S.sess.map(function(s){return s.libro;}).filter(Boolean))).sort();
+  var sel=document.getElementById('fl');
+  sel.innerHTML='<option value="all">Todos</option>';
+  ls.forEach(function(l){var o=document.createElement('option');o.value=o.textContent=l;sel.appendChild(o);});
+}
+function applyF(){
+  var gr=document.getElementById('fg').value;
+  var pe=document.getElementById('fp').value;
+  var li=document.getElementById('fl').value;
+  var now=new Date();
+  S.fsess=S.sess.filter(function(s){
+    if(gr!=='all'&&s.grade!==gr)return false;
+    if(li!=='all'&&s.libro!==li)return false;
+    if(pe!=='all'){
+      var d=new Date(s.ts);
+      if(pe==='today'&&d.toDateString()!==now.toDateString())return false;
+      if(pe==='week'&&(now-d)/86400000>7)return false;
+      if(pe==='year'&&d.getFullYear()!==now.getFullYear())return false;
+      if(pe==='month'&&(d.getMonth()!==now.getMonth()||d.getFullYear()!==now.getFullYear()))return false;
+      if(pe==='custom'){
+        var f=document.getElementById('ffrom').value,t=document.getElementById('fto').value;
+        if(f&&d<new Date(f))return false;
+        if(t&&d>new Date(t+'T23:59:59'))return false;
+      }
+    }
+    return true;
+  });
+  renderAll();
+}
+function renderAll(){
+  renderOV();
+  renderGR();
+  renderSE();
+  renderES();
+  if(S.mon)  renderMO();
+  if(S.yoy)  renderYY();
+  if(S.adv)  renderAV();
+  if(S.stats) renderST();
+  if(S.corr)  renderCO();
+  renderHI();
+}
+
+/* ══ KPI CARD HELPER ══ */
+function kc(col,icon,label,val,sub,tip){
+  return '<div class="kcard '+col+' fi"><div class="klbl">'+label
+    +' <span data-tip="'+tip+'" style="font-size:10px;cursor:help">ℹ</span></div>'
+    +kval(val)
+    +'<div class="ksub">'+sub+'</div>'
+    +'<div class="kico">'+icon+'</div></div>';
+}
+
+/* ══ OVERVIEW ══ */
+function renderOV(){
+  var a=S.ana,adv=S.adv;
+  if(!a){document.getElementById('kgrid').innerHTML='<div class="nodata">Sin datos.</div>';return;}
+  var pass=String(a.pasaKPI||'').toLowerCase().startsWith('s');
+  var bn=document.getElementById('kban');
+  bn.style.display='flex';bn.className='kban '+(pass?'pass':'fail');
+  bn.querySelector('.kban-ico').textContent=pass?'🏆':'⚠️';
+  bn.querySelector('.kban-t').textContent=pass?'Este colegio APRUEBA el KPI de la Red Merani':'El colegio aún NO alcanza el KPI institucional';
+  bn.querySelector('.kban-s').textContent=pass?'Excelente desempeño. Continúen con las estrategias de motivación y comparte las buenas prácticas con la Red Merani.':'Intervención urgente recomendada: campaña de activación, comunicación con familias y refuerzo pedagógico coordinado.';
+
+  var rc=a.pctRegistrado>=80?'t':a.pctRegistrado>=60?'o':'r';
+  var _pActivos=S.adv?S.adv.pctActivosMes:0; var _nActivos=S.adv?S.adv.activosMesActual:0;
+  var ac=_pActivos>=80?'t':_pActivos>=60?'o':'r';
+  var ret=adv&&adv.retentionRate>=50?'t':adv&&adv.retentionRate>=30?'o':'r';
+
+  // Explanation note about Base count vs sessions
+  if (S.baseComplete && S.baseComplete.totalEnBase > 0 && !document.getElementById('base-note')) {
+    var diff2 = S.baseComplete.totalEnBase - S.baseComplete.sinSesion;
+    var baseNoteEl = document.createElement('div');
+    baseNoteEl.id = 'base-note';
+    baseNoteEl.style.cssText = 'margin-bottom:14px;padding:10px 15px;background:rgba(23,180,232,.07);border:1px solid rgba(23,180,232,.15);border-radius:var(--r);font-size:11px;font-weight:300;color:var(--t2);line-height:1.65';
+    baseNoteEl.innerHTML = '<strong style="color:var(--blue);font-weight:600">📊 ¿Por qué el dashboard muestra menos registros que la hoja Base?</strong><br/>'
+      +'La hoja Base tiene <strong style="color:var(--t1)">'+S.baseComplete.totalEnBase+'</strong> filas en total. '
+      +'De esas, <strong style="color:var(--teal)">'+diff2+'</strong> tienen fecha de sesión y se muestran en el dashboard. '
+      +'Las otras <strong style="color:var(--rose)">'+S.baseComplete.sinSesion+'</strong> ('+S.baseComplete.pctSinSesion+'%) nunca han iniciado sesión — son la oportunidad pedagógica prioritaria del colegio.';
+    document.getElementById('kgrid').insertAdjacentElement('beforebegin', baseNoteEl);
+  }
+  document.getElementById('kgrid').innerHTML=
+    kc('b','🔑','Códigos Asignados',a.totalVendido,'total de códigos de acceso asignados',
+      'Total de licencias adquiridas por el colegio para el período. Es el universo de estudiantes que PODRÍAN usar la plataforma. Es el denominador de todos los indicadores de cobertura y participación.')+
+    kc(rc,'✅','Registrados',a.totalRegistrado,a.totalRegistrado===0&&S.sess.length>0?'⚠️ Dato pendiente en hoja analítica':a.pctRegistrado+'% del total · meta ≥80%',
+      'Estudiantes con cuenta activa según la hoja analítica. Si muestra 0 pero hay sesiones registradas, la columna "Total registrado" de la hoja analítica aún no ha sido actualizada para este colegio — los datos de sesiones son reales.')+
+    kc(rc,'📈','% Registro',a.pctRegistrado+'%','meta 80% — '+(a.pctRegistrado>=80?'Óptimo':a.pctRegistrado>=60?'En proceso':'Crítico'),
+      'Porcentaje de licencias con registro efectivo. Por debajo del 60% es estado crítico y requiere acción inmediata del coordinador PRM con el equipo docente.')+
+    kc(ac,'🔥','Activos Mes',
+      _nActivos > 0 ? _nActivos : (S.ana && S.ana.activosMesBD ? S.ana.activosMesBD : 0),
+      (_pActivos||0)+'% de registrados' + (S.ana && S.ana.pctActivosMarzoBD ? ' · Dato Merani: '+S.ana.pctActivosMarzoBD+'%' : ''),
+      'Estudiantes únicos con al menos una sesión en el mes actual. El valor dinámico se calcula desde los registros de sesión. El «Dato Merani» es el % oficial reportado en la hoja analítica (Column 34 = % activos de marzo sobre registrados).')+
+    kc(ret,'🔁','Retención',adv?adv.retentionRate+'%':'—',adv?adv.multiMonth+' estudiantes multi-mes':'cargando…',
+      'Porcentaje de usuarios activos que accedieron en 2 o más meses distintos. Es el indicador más poderoso del hábito de práctica consolidado. Meta recomendada: ≥50%. Por debajo del 30% indica que la mayoría solo accede una vez sin consolidar el hábito de práctica.')+
+    kc(pass?'t':'r','🎯','KPI Global',pass?'APRUEBA':'PENDIENTE','resultado Red Merani',
+      'Indicador consolidado que determina si el colegio cumple los estándares mínimos de la Red Alberto Merani. Integra % de registro, actividad mensual y constancia de acceso.')+
+    (S.baseComplete ? kc(
+      S.baseComplete.pctSinSesion<=10?'t':S.baseComplete.pctSinSesion<=30?'o':'r',
+      '🚫','Nunca Accedieron',
+      S.baseComplete.sinSesion,
+      S.baseComplete.pctSinSesion+'% de '+S.baseComplete.totalEnBase+' en la Base',
+      'Estudiantes que aparecen en la hoja Base (tienen licencia asignada) pero JAMÁS han iniciado sesión en la plataforma. Son la brecha entre los 15.000+ registros de la Base y las sesiones que muestra el dashboard. Estos estudiantes son la prioridad pedagógica número 1: existen en el sistema pero no han dado el primer paso.'
+    ) : '');
+
+  buildDonut(a);buildDaily();buildGBar(a);
+}
+
+function buildDonut(a){
+  dC('donut');
+  S.charts['donut']=new Chart(document.getElementById('ch-donut'),{
+    type:'doughnut',
+    data:{labels:['Registrados','Sin activar'],datasets:[{
+      data:[a.totalRegistrado,Math.max(0,a.totalVendido-a.totalRegistrado)],
+      backgroundColor:['rgba(0,229,196,.8)','rgba(240,64,96,.3)'],
+      borderColor:['#00e5c4','#f04060'],borderWidth:1.5,hoverOffset:8
+    }]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'68%',
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,
+        datalabels:{color:'#e8f0fb',font:{family:'Montserrat Alternates',weight:'bold',size:12},
+          formatter:function(v,ctx){var t=ctx.dataset.data.reduce(function(a,b){return a+b;},0);return t>0?Math.round(v/t*100)+'%':'';}
+        }
+      }
+    },plugins:window.ChartDataLabels?[ChartDataLabels]:[]
+  });
+}
+function buildDaily(){
+  var sess=S.fsess,dm={};
+  sess.forEach(function(s){if(!dm[s.date])dm[s.date]=new Set();dm[s.date].add(s.docId||s.name||s.ts);});
+  var days=Object.keys(dm).sort();
+  dC('daily');
+  S.charts['daily']=new Chart(document.getElementById('ch-daily'),{
+    type:'line',
+    data:{labels:days.map(fmtD),datasets:[{
+      label:'Usuarios únicos/día',data:days.map(function(d){return dm[d].size;}),
+      borderColor:'#17b4e8',backgroundColor:'rgba(23,180,232,.06)',
+      fill:true,tension:.4,pointRadius:2.5,pointBackgroundColor:'#17b4e8',borderWidth:1.5
+    }]},
+    options:cO(null,{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},maxTicksLimit:10}},y:BS.y})
+  });
+}
+function buildGBar(a){
+  dC('gbar');
+  var gs=a.gradeStats;
+  S.charts['gbar']=new Chart(document.getElementById('ch-gbar'),{
+    type:'bar',
+    data:{labels:gs.map(function(g){return g.grade;}),datasets:[
+      {label:'Códigos',data:gs.map(function(g){return g.vendidos;}),backgroundColor:'rgba(23,180,232,.2)',borderColor:'#17b4e8',borderWidth:1,borderRadius:3},
+      {label:'Registrados',data:gs.map(function(g){return g.registrados;}),backgroundColor:'rgba(0,229,196,.6)',borderColor:'#00e5c4',borderWidth:1,borderRadius:3}
+    ]},
+    options:cO(null,BS)
+  });
+}
+function buildRadar(a,adv,mon){
+  dC('radar');
+  var pct=Math.min(100,a.pctRegistrado||0);
+  var act=Math.min(100,(S.adv?S.adv.pctActivosMes:0)||0);
+  var ret=adv?Math.min(100,adv.retentionRate||0):0;
+  var con=adv?Math.min(100,(adv.consistencyIndex||0)*10):0;
+  var kpi=String(a.pasaKPI||'').toLowerCase().startsWith('s')?100:0;
+  S.charts['radar']=new Chart(document.getElementById('ch-radar'),{
+    type:'radar',
+    data:{labels:['% Registro','% Activos','Retención','Constancia (×10)','KPI Global'],
+      datasets:[{label:'Desempeño',data:[pct,act,ret,con,kpi],
+        borderColor:'#f0b429',backgroundColor:'rgba(240,180,41,.12)',
+        pointBackgroundColor:'#f0b429',borderWidth:1.5,pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},datalabels:{display:false},tooltip:BP.tooltip},
+      scales:{r:{min:0,max:100,grid:{color:'rgba(255,255,255,.04)'},
+        ticks:{color:'#3d5270',backdropColor:'transparent',font:{family:'Montserrat',weight:'300',size:9}},
+        pointLabels:{color:'#7090b8',font:{family:'Montserrat',weight:'500',size:10}}}}}
+  });
+}
+
+/* ══ MONTHLY ══ */
+function renderMO(){
+  var mon=S.mon,a=S.ana;
+  if(!mon||!mon.months||!mon.months.length){document.getElementById('mkpis').innerHTML='<div class="nodata">Sin datos mensuales. Espera unos segundos…</div>';return;}
+
+  // ── Filtrar meses según el período activo ─────────────────
+  var pe  = (document.getElementById('fp')||{value:'year'}).value;
+  var now = new Date();
+  var months = mon.months.filter(function(m){
+    var yr  = parseInt(String(m.month).split('-')[0], 10);
+    var mo  = parseInt(String(m.month).split('-')[1], 10);
+    if(pe==='year')  return yr === now.getFullYear();
+    if(pe==='month') return yr===now.getFullYear() && mo===now.getMonth()+1;
+    if(pe==='week')  return yr===now.getFullYear() && mo===now.getMonth()+1;
+    if(pe==='custom'){
+      var f=document.getElementById('ffrom').value;
+      var t=document.getElementById('fto').value;
+      var mk=m.month;
+      if(f && mk < f.slice(0,7)) return false;
+      if(t && mk > t.slice(0,7)) return false;
+      return true;
+    }
+    return true; // 'all'
+  });
+  if(!months.length){
+    document.getElementById('mkpis').innerHTML='<div class="nodata">Sin datos para el período seleccionado.</div>';
+    return;
+  }
+
+  // Recalcular acumulado para el sub-período filtrado
+  var cumSet={};
+  S.fsess.forEach(function(s){
+    var d=new Date(s.ts);
+    var mk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    var inRange=months.some(function(m){return m.month===mk;});
+    if(inRange) cumSet[s.docId||s.name]=true;
+  });
+  var periodUniq=Object.keys(cumSet).length;
+
+  var base=a&&a.totalRegistrado>0?a.totalRegistrado:1;
+  var maxU=months.reduce(function(acc,x){return x.unique>acc?x.unique:acc;},0);
+  var bestM=months.find(function(m){return m.unique===maxU;})||{};
+  var last=months[months.length-1]||{};
+
+  document.getElementById('mkpis').innerHTML=
+    kc('t','📅','Mejor Mes',fmtM(bestM.month||''),maxU+' usuarios únicos',
+      'El mes con mayor número de usuarios distintos. Analiza qué actividades pedagógicas coincidieron para replicarlas en otros meses.')+
+    kc('b','🔗','Acumulado Total',last.cumulative||0,'usuarios históricos distintos',
+      'Total de estudiantes únicos que han usado la plataforma en ALGÚN momento. Es el indicador de alcance total del programa PRM.')+
+    kc(mon.retention>=50?'t':mon.retention>=30?'o':'r','🔁','Tasa de Retención',mon.retention+'%',mon.retained+' multi-mes · '+periodUniq+' únicos en período',
+      'Porcentaje de usuarios que accedieron en 2 o más meses distintos. Meta: ≥50%. Por debajo del 30% indica que la mayoría solo usa la plataforma una vez.')+
+    kc('o','📊','Meses con Historia',months.length,'períodos '+(pe==='year'?'en '+now.getFullYear():'registrados'),
+      'Número de meses con registros de actividad. A mayor número, más confiables son los indicadores de tendencia y retención.');
+
+  var labels=months.map(function(m){return fmtM(m.month);});
+  var uniq=months.map(function(m){return m.unique;});
+  var cum=months.map(function(m){return m.cumulative;});
+  var pcts=months.map(function(m){return parseFloat((m.unique/base*100).toFixed(1));});
+
+  dC('monthly');
+  S.charts['monthly']=new Chart(document.getElementById('ch-monthly'),{
+    type:'bar',
+    data:{labels:labels,datasets:[
+      {type:'bar',label:'Usuarios únicos',data:uniq,backgroundColor:'rgba(23,180,232,.5)',borderColor:'#17b4e8',borderWidth:1,borderRadius:4,yAxisID:'y'},
+      {type:'line',label:'Acumulado',data:cum,borderColor:'#f0b429',backgroundColor:'rgba(240,180,41,.07)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#f0b429',borderWidth:2,yAxisID:'y2'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}},
+      scales:{
+        y:{position:'left',grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10}}},
+        y2:{position:'right',grid:{display:false},ticks:{color:'#f0b429',font:{family:'Montserrat',weight:'300',size:10}}}
+      }
+    }
+  });
+
+  dC('mpct');
+  S.charts['mpct']=new Chart(document.getElementById('ch-mpct'),{
+    type:'bar',
+    data:{labels:labels,datasets:[{
+      label:'% Participación',data:pcts,borderRadius:5,borderWidth:0,
+      backgroundColor:pcts.map(function(p){return p>=50?'rgba(0,229,196,.7)':p>=30?'rgba(240,180,41,.7)':'rgba(240,64,96,.65)';})
+    }]},
+    options:cO(
+      {datalabels:{color:'#e8f0fb',font:{family:'Montserrat Alternates',weight:'bold',size:9},
+        formatter:function(v){return v+'%';},anchor:'end',align:'end'}},
+      {x:BS.x,y:{min:0,max:Math.max(105,Math.max.apply(null,pcts)+15),grid:{color:'rgba(255,255,255,.04)'},
+        ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}}
+    )
+  });
+
+  dC('ret');
+  S.charts['ret']=new Chart(document.getElementById('ch-ret'),{
+    type:'doughnut',
+    data:{labels:['Multi-mes','Un solo mes'],datasets:[{
+      data:[mon.retained,Math.max(0,mon.totalUniqueUsers-mon.retained)],
+      backgroundColor:['rgba(155,127,232,.8)','rgba(23,180,232,.25)'],
+      borderColor:['#9b7fe8','#17b4e8'],borderWidth:1.5,hoverOffset:8
+    }]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'62%',
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,
+        datalabels:{color:'#e8f0fb',font:{family:'Montserrat Alternates',weight:'bold',size:12},
+          formatter:function(v,ctx){var t=ctx.dataset.data.reduce(function(a,b){return a+b;},0);return t>0?Math.round(v/t*100)+'%':'';}
+        }
+      }
+    },plugins:window.ChartDataLabels?[ChartDataLabels]:[]
+  });
+}
+
+/* ══ YEAR-OVER-YEAR ══ */
+function renderYY(){
+  var yoy=S.yoy;
+  if(!yoy){document.getElementById('yykpis').innerHTML='<div class="nodata">Sin datos de comparativa anual.</div>';return;}
+  var currT=yoy.currTotalUniq,prevT=yoy.prevTotalUniq;
+  var growth=prevT>0?Math.round((currT-prevT)/prevT*100):0;
+
+  document.getElementById('yykpis').innerHTML=
+    kc('b','📆','Año Actual',String(yoy.currYear),currT+' usuarios únicos',
+      'Total de usuarios únicos en el año en curso. Es el denominador para comparar el crecimiento respecto al año anterior.')+
+    kc('o','📆','Año Anterior',String(yoy.prevYear),prevT+' usuarios únicos',
+      'Total de usuarios únicos en el año anterior. Base de comparación para calcular el crecimiento interanual del programa PRM.')+
+    kc(growth>=0?'t':'r','📈','Crecimiento Anual',(growth>=0?'+':'')+growth+'%','usuarios nuevos vs año anterior',
+      'Porcentaje de cambio en el total de usuarios únicos entre el año anterior y el actual. Un crecimiento positivo sostenido confirma que el programa PRM está ganando adopción en la institución año tras año.')+
+    kc('p','📊','Promedio Mensual Actual',currT>0?Math.round(currT/12):'—','usuarios únicos/mes promedio',
+      'Promedio de usuarios únicos por mes en el año actual. Compáralo con el año anterior para ver si la actividad mensual promedio está mejorando.');
+
+  var labels=MES.slice(1);
+  var currData=yoy.months.map(function(m){return m.currUniq;});
+  var prevData=yoy.months.map(function(m){return m.prevUniq;});
+  var growthData=yoy.months.map(function(m){
+    return m.prevUniq>0?Math.round((m.currUniq-m.prevUniq)/m.prevUniq*100):0;
+  });
+
+  dC('yoy');
+  S.charts['yoy']=new Chart(document.getElementById('ch-yoy'),{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:String(yoy.currYear),data:currData,borderColor:'#17b4e8',backgroundColor:'rgba(23,180,232,.08)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#17b4e8',borderWidth:2},
+      {label:String(yoy.prevYear),data:prevData,borderColor:'#f0b429',backgroundColor:'rgba(240,180,41,.06)',fill:false,tension:.4,pointRadius:4,pointBackgroundColor:'#f0b429',borderWidth:1.5,borderDash:[5,3]}
+    ]},
+    options:cO(null,BS)
+  });
+
+  dC('yoy-growth');
+  S.charts['yoy-growth']=new Chart(document.getElementById('ch-yoy-growth'),{
+    type:'bar',
+    data:{labels:labels,datasets:[{
+      label:'Δ% YoY',data:growthData,borderRadius:4,borderWidth:0,
+      backgroundColor:growthData.map(function(v){return v>=0?'rgba(0,229,196,.7)':'rgba(240,64,96,.65)';})
+    }]},
+    options:cO(null,{x:BS.x,y:{grid:{color:'rgba(255,255,255,.04)'},
+      ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}})
+  });
+
+  // Summary table
+  var hasPrev=prevData.some(function(v){return v>0;});
+  if(hasPrev){
+    var rows=labels.map(function(m,i){
+      var c=currData[i],p=prevData[i];
+      var gv=p>0?Math.round((c-p)/p*100):0;
+      var gc=gv>=10?'pt':gv>=0?'pb':gv>=-10?'po':'pr';
+      return '<tr><td><strong>'+m+'</strong></td><td>'+c+'</td><td>'+p+'</td>'
+        +'<td><span class="pill '+gc+'">'+(gv>=0?'+':'')+gv+'%</span></td></tr>';
+    }).join('');
+    document.getElementById('yy-summary').innerHTML=
+      '<div class="tscroll"><table class="tbl"><thead><tr><th>Mes</th><th>'+yoy.currYear+'</th><th>'+yoy.prevYear+'</th><th>Δ%</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  } else {
+    document.getElementById('yy-summary').innerHTML='<div class="nodata">Sin datos del año '+yoy.prevYear+'.</div>';
+  }
+}
+
+/* ══ ADVANCED ══ */
+function renderAV(){
+  var adv=S.adv;
+  if(!adv){document.getElementById('avkpis').innerHTML='<div class="nodata">Sin métricas avanzadas.</div>';return;}
+
+  document.getElementById('avkpis').innerHTML=
+    kc(adv.consistencyIndex>=3?'t':adv.consistencyIndex>=1.5?'o':'r','📐','Índice Constancia',adv.consistencyIndex,'sesiones / usuario activo',
+      'Promedio de sesiones por usuario activo. ≥3 indica práctica regular de habilidades de pensamiento. Por debajo de 1.5 significa que la mayoría ingresó solo una vez — revisar la propuesta de valor de los retos y las estrategias de motivación.')+
+    kc(adv.retentionRate>=50?'t':adv.retentionRate>=30?'o':'r','🔁','Retención Multi-mes',adv.retentionRate+'%',adv.multiMonth+' usuarios recurrentes',
+      'Porcentaje de usuarios que accedieron en ≥2 meses. Diferencia entre "haber usado la plataforma" y "usarla regularmente". Meta: ≥50%. Es el indicador más robusto del hábito de práctica de habilidades de pensamiento sostenido.')+
+    kc(adv.atRiskPct<=10?'t':adv.atRiskPct<=30?'o':'r','⚠️','En Riesgo',adv.atRisk,'sin sesión en 14d ('+adv.atRiskPct+'%)',
+      'Registrados sin sesión en los últimos 14 días. Candidatos prioritarios para intervención directa del docente. Un reto personalizado o mensaje directo del docente puede reactivarlos antes de que pierdan el hábito de práctica.')+
+    kc('p','⚡','Power Users',adv.powerUsers,adv.powerPct+'% tienen ≥5 sesiones',
+      'Estudiantes con 5+ sesiones — practicantes comprometidos de habilidades de pensamiento. Reconocerlos públicamente tiene efecto multiplicador: sus compañeros se motivan al ver que el esfuerzo se reconoce.')+
+    kc(adv.weekGrowth>=0?'t':'r','📈','Crecimiento Semanal',(adv.weekGrowth>=0?'+':'')+adv.weekGrowth+'%','vs semana anterior',
+      'Comparación de usuarios activos esta semana vs. la semana pasada. Un valor negativo sostenido 2+ semanas requiere reunión urgente con el equipo docente.')+
+    kc('b','📊','Total Sesiones',adv.totalSessions,adv.totalActive+' usuarios histórico',
+      'Número total de sesiones registradas para este colegio. Dividido entre usuarios activos = Índice de Constancia.')+
+    (S.baseComplete&&S.baseComplete.registradosRecientes>0?
+      kc('o','🆕','Nuevos sin Activar',S.baseComplete.registradosRecientes,
+        'se registraron en los últimos 7 días pero no han entrado',
+        'Estudiantes que se registraron esta semana pero aún no han completado ningún reto. Son la prioridad de activación inmediata — están recién llegados y es el mejor momento para acompañarlos en su primer acceso.')
+      :'');
+
+  dC('freq');
+  S.charts['freq']=new Chart(document.getElementById('ch-freq'),{
+    type:'doughnut',
+    data:{labels:['Esporádico (1)','Ocasional (2-4)','Regular (5-9)','Power (10+)'],
+      datasets:[{data:[adv.freq.s1,adv.freq.s2_4,adv.freq.s5_9,adv.freq.s10],
+        backgroundColor:['rgba(240,64,96,.7)','rgba(240,180,41,.7)','rgba(23,180,232,.7)','rgba(0,229,196,.8)'],
+        borderColor:['#f04060','#f0b429','#17b4e8','#00e5c4'],
+        borderWidth:1.5,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'55%',
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,
+        datalabels:{color:'#e8f0fb',font:{family:'Montserrat Alternates',weight:'bold',size:11},
+          formatter:function(v,ctx){var t=ctx.dataset.data.reduce(function(a,b){return a+b;},0);return t>0&&v>0?v+'\n('+Math.round(v/t*100)+'%)':'';}
+        }
+      }
+    },plugins:window.ChartDataLabels?[ChartDataLabels]:[]
+  });
+
+  var sess=S.sess,wkM={};
+  sess.forEach(function(s){
+    if(!wkM[s.week])wkM[s.week]=new Set();
+    wkM[s.week].add(s.docId||s.name);
+  });
+  var wks=Object.keys(wkM).sort().slice(-12);
+  dC('weekly');
+  S.charts['weekly']=new Chart(document.getElementById('ch-weekly'),{
+    type:'line',
+    data:{labels:wks.map(function(w){return 'S'+w;}),
+      datasets:[{label:'Usuarios únicos/semana',data:wks.map(function(w){return wkM[w].size;}),
+        borderColor:'#9b7fe8',backgroundColor:'rgba(155,127,232,.07)',
+        fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#9b7fe8',borderWidth:1.5}]},
+    options:cO(null,BS)
+  });
+
+  // Top 10
+  var tb=document.getElementById('top10tbody');
+  if(adv.top10&&adv.top10.length){
+    tb.innerHTML=adv.top10.map(function(e,i){
+      var mc=e.months>=3?'pt':e.months>=2?'po':'pb';
+      return '<tr><td style="font-weight:700;color:var(--blue)">'+(i+1)+'</td>'
+        +'<td style="font-weight:500">'+e.name+'</td>'
+        +'<td><span class="pill pb">'+e.grade+'</span></td>'
+        +'<td style="color:var(--t2);font-size:11px">'+e.libro+'</td>'
+        +'<td style="font-weight:700;color:var(--teal)">'+e.sessions+'</td>'
+        +'<td><span class="pill '+mc+'">'+e.months+'m</span></td>'
+        +'<td><span class="pill pp">'+e.days+'d</span></td>'
+        +'<td style="font-family:var(--fm);font-size:10px;color:var(--t3)">'+e.lastDate+'</td></tr>';
+    }).join('');
+  } else {tb.innerHTML='<tr><td colspan="8" class="nodata">Sin sesiones registradas.</td></tr>';}
+
+  // Never accessed
+  var nac = document.getElementById('never-accessed-card');
+  var nacon = document.getElementById('never-accessed-content');
+  if (S.baseComplete && S.baseComplete.sinSesion > 0 && nac && nacon) {
+    nac.style.display = 'block';
+    var bc = S.baseComplete;
+    // Grade breakdown
+    var gradeRows = Object.keys(bc.porGrado)
+      .filter(function(g){ return bc.porGrado[g].sinSesion > 0; })
+      .sort(function(a,b){ return bc.porGrado[b].sinSesion - bc.porGrado[a].sinSesion; })
+      .map(function(g){
+        var gd = bc.porGrado[g];
+        var pct = gd.total>0?Math.round(gd.sinSesion/gd.total*100):0;
+        var pc = pct>=70?'pr':pct>=40?'po':'pb';
+        return '<tr><td><strong>'+g+'</strong></td>'
+          +'<td style="text-align:center">'+gd.total+'</td>'
+          +'<td style="text-align:center;font-weight:700;color:var(--rose)">'+gd.sinSesion+'</td>'
+          +'<td><div class="gbar"><div class="gtrack"><div class="gfill" style="width:'+pct+'%;background:var(--rose)"></div></div>'
+          +'<span style="font-family:var(--fm);font-size:10px;color:var(--rose)">'+pct+'%</span></div></td>'
+          +'<td><span class="pill '+pc+'">'+pct+'% sin acceso</span></td></tr>';
+      }).join('');
+
+    nacon.innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">'
+      +'<div style="padding:14px;background:var(--bg2);border-radius:var(--r);text-align:center">'
+        +'<div style="font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--t3);margin-bottom:7px">Total en Base</div>'
+        +'<div style="font-family:var(--fa);font-size:26px;font-weight:900;color:var(--blue)">'+bc.totalEnBase+'</div>'
+        +'<div style="font-size:10px;color:var(--t3);margin-top:3px">filas en hoja Base</div></div>'
+      +'<div style="padding:14px;background:var(--bg2);border-radius:var(--r);text-align:center">'
+        +'<div style="font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--t3);margin-bottom:7px">Con al menos 1 sesión</div>'
+        +'<div style="font-family:var(--fa);font-size:26px;font-weight:900;color:var(--teal)">'+(bc.totalEnBase-bc.sinSesion)+'</div>'
+        +'<div style="font-size:10px;color:var(--t3);margin-top:3px">los que muestra el dashboard</div></div>'
+      +'<div style="padding:14px;background:rgba(240,64,96,.07);border:1px solid rgba(240,64,96,.18);border-radius:var(--r);text-align:center">'
+        +'<div style="font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--rose);margin-bottom:7px">Nunca accedieron</div>'
+        +'<div style="font-family:var(--fa);font-size:26px;font-weight:900;color:var(--rose)">'+bc.sinSesion+'</div>'
+        +'<div style="font-size:10px;color:var(--t3);margin-top:3px">'+bc.pctSinSesion+'% del total — prioridad pedagógica #1</div></div>'
+      +'</div>'
+      +'<div style="margin-bottom:14px;padding:10px 14px;background:var(--rose-a);border:1px solid rgba(240,64,96,.18);border-radius:var(--r);font-size:11px;font-weight:300;color:var(--t2);line-height:1.65">'
+        +'💡 <strong style="color:var(--t1)">Acción recomendada:</strong> Estos '
+        +bc.sinSesion+' estudiantes ya tienen licencia asignada — el único paso pendiente es que un docente los acompañe '
+        +'en su primer acceso a la plataforma. Una jornada de activación presencial de 20 minutos puede convertirlos en usuarios activos.'
+      +'</div>'
+      +'<div class="tscroll"><table class="tbl"><thead><tr>'
+        +'<th>Grado</th><th style="text-align:center">Total Base</th>'
+        +'<th style="text-align:center">Sin sesión</th>'
+        +'<th>% sin acceso</th><th>Estado</th>'
+      +'</tr></thead><tbody>'+gradeRows+'</tbody></table></div>';
+  } else if (nac) {
+    nac.style.display = 'none';
+  }
+
+  // At-risk
+  var arc=document.getElementById('atrisk-content');
+  if(adv.atRisk>0&&S.sess.length){
+    var now=new Date(),cut=new Date(now.getTime()-14*86400000),um={};
+    S.sess.forEach(function(s){
+      var k=s.docId||s.name;
+      if(!um[k]||new Date(s.ts)>new Date(um[k].ts))
+        um[k]={name:s.name,grade:s.grade,libro:s.libro,lastDate:s.date,ts:s.ts};
+    });
+    var riskUsers=Object.keys(um).filter(function(k){return new Date(um[k].ts)<cut;})
+      .map(function(k){return um[k];}).sort(function(a,b){return new Date(a.ts)-new Date(b.ts);}).slice(0,20);
+    arc.innerHTML='<div class="tscroll"><table class="tbl"><thead><tr><th>Estudiante</th><th>Grado</th><th>Libro</th><th>Fecha Registro</th><th>Último acceso</th><th>Días sin acceso</th></tr></thead><tbody>'
+      +riskUsers.map(function(u){
+        var days=Math.round((now-new Date(u.ts))/86400000);
+        return '<tr><td style="font-weight:500">'+u.name+'</td><td><span class="pill pb">'+u.grade+'</span></td>'
+          +'<td style="color:var(--t2);font-size:11px">'+u.libro+'</td>'
+          +'<td style="font-family:var(--fm);font-size:10px;color:var(--t3)">'+(u.fechaRegistro||'—')+'</td>'
+          +'<td style="font-family:var(--fm);font-size:10px">'+u.lastDate+'</td>'
+          +'<td><span class="pill '+(days>30?'pr':'po')+'">'+days+'d</span></td></tr>';
+      }).join('')+'</tbody></table></div>';
+  } else {
+    arc.innerHTML='<div class="nodata">'+(adv.atRisk===0?'✅ Sin estudiantes en riesgo. Todos los activos accedieron en los últimos 14 días.':'Sin datos de sesiones.')+'</div>';
+  }
+}
+
+/* ══ GRADES ══ */
+function renderGR(){
+  var a=S.ana;if(!a)return;
+  var gf=document.getElementById('fg').value;
+  var gs=a.gradeStats.filter(function(g){return gf==='all'||g.grade===gf;});
+  dC('gpct');
+  S.charts['gpct']=new Chart(document.getElementById('ch-gpct'),{
+    type:'bar',
+    data:{labels:gs.map(function(g){return g.grade;}),
+      datasets:[{label:'% Registro',
+        data:gs.map(function(g){return g.vendidos>0?Math.round(g.registrados/g.vendidos*100):0;}),
+        backgroundColor:gs.map(function(g){var p=g.vendidos>0?g.registrados/g.vendidos*100:0;return p>=80?'rgba(0,229,196,.75)':p>=60?'rgba(240,180,41,.75)':'rgba(240,64,96,.75)';}),
+        borderRadius:7,borderWidth:0}]},
+    options:cO(
+      {datalabels:{color:'#e8f0fb',font:{family:'Montserrat Alternates',weight:'bold',size:10},formatter:function(v){return v+'%';},anchor:'end',align:'end'}},
+      {x:BS.x,y:{min:0,max:115,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}}
+    )
+  });
+  document.getElementById('gtbody').innerHTML=gs.map(function(g){
+    var pct=g.vendidos>0?Math.round(g.registrados/g.vendidos*100):0;
+    var diff=g.vendidos-g.registrados;
+    var pc=pct>=80?'pt':pct>=60?'po':'pr';
+    var bc=pct>=80?'var(--teal)':pct>=60?'var(--gold)':'var(--rose)';
+    return '<tr><td><strong>'+g.grade+'</strong></td><td>'+g.vendidos+'</td><td>'+g.registrados+'</td>'
+      +'<td><span class="pill '+(diff>0?'pr':'pt')+'">'+diff+'</span></td>'
+      +'<td><div class="gbar"><div class="gtrack"><div class="gfill" style="width:'+pct+'%;background:'+bc+'"></div></div>'
+      +'<span style="font-family:var(--fm);font-size:10px;color:'+bc+'">'+pct+'%</span></div></td>'
+      +'<td><span class="pill '+pc+'">'+(pct>=80?'Óptimo':pct>=60?'Proceso':'Crítico')+'</span></td></tr>';
+  }).join('');
+}
+
+/* ══ SESSIONS ══ */
+function renderSE(){
+  var sess=S.fsess;
+  var uq=Object.keys(sess.reduce(function(a,s){a[s.docId||s.name]=1;return a;},{})).length;
+  var days=Object.keys(sess.reduce(function(a,s){a[s.date]=1;return a;},{})).length;
+  var ph=sess.length?mode(sess.map(function(s){return s.hour;})):'--';
+  var pd=sess.length?['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][mode(sess.map(function(s){return s.dow;}))]:'--';
+
+  document.getElementById('skpis').innerHTML=
+    kc('b','👤','Usuarios Únicos',uq,'en el período',
+      'Estudiantes distintos (por Documento de Identidad) con al menos una sesión en el rango seleccionado. Métrica honesta de alcance — no cuenta la misma persona dos veces.')+
+    kc('o','📆','Días con Actividad',days,'días distintos registrados',
+      'Días calendario con al menos un estudiante activo. Alta continuidad indica que el PRM está integrado a la rutina escolar.')+
+    kc('t','⏰','Hora Pico',ph+':00h','hora de mayor uso',
+      'Hora del día con más sesiones iniciadas. Ideal para programar recordatorios o actividades sincrónicas — llegas a los estudiantes cuando ya están conectados.')+
+    kc('t','📅','Día Pico',pd,'día de mayor uso',
+      'El día de la semana con más accesos. Fin de semana con alto uso = motivación autónoma — los estudiantes practican sin que nadie se lo pida. Máximo indicador de motivación intrínseca y hábito de pensamiento autónomo.');
+
+  var hb=Array(24).fill(0);
+  sess.forEach(function(s){hb[s.hour]++;});
+  var mxH=Math.max.apply(null,hb)||1;
+  dC('hours');
+  S.charts['hours']=new Chart(document.getElementById('ch-hours'),{
+    type:'bar',
+    data:{labels:Array.from({length:24},function(_,i){return i+'h';}),
+      datasets:[{label:'Sesiones',data:hb,borderRadius:3,borderWidth:0,
+        backgroundColor:hb.map(function(v){return 'rgba(23,180,232,'+(0.15+v/mxH*.65)+')';})}]},
+    options:cO(null,BS)
+  });
+
+  var db=Array(7).fill(0);
+  sess.forEach(function(s){db[s.dow]++;});
+  dC('dow');
+  S.charts['dow']=new Chart(document.getElementById('ch-dow'),{
+    type:'bar',
+    data:{labels:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
+      datasets:[{label:'Sesiones',data:db,borderRadius:5,borderWidth:0,
+        backgroundColor:['rgba(240,180,41,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)',
+          'rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(240,180,41,.6)']}]},
+    options:cO(null,BS)
+  });
+
+  buildHM(sess);
+
+  var sorted=[].concat(sess).sort(function(a,b){return b.ts-a.ts;}).slice(0,100);
+  document.getElementById('stbody').innerHTML=sorted.length
+    ?sorted.map(function(s){return '<tr><td style="font-weight:400">'+s.name+'</td>'
+      +'<td><span class="pill pb">'+s.grade+'</span></td>'
+      +'<td style="color:var(--t2);font-size:11px">'+s.libro+'</td>'
+      +'<td style="font-family:var(--fm);font-size:10px">'+s.date+'</td>'
+      +'<td><span class="hchip">'+String(s.hour).padStart(2,'0')+'</span></td></tr>';}).join('')
+    :'<tr><td colspan="5" class="nodata">Sin sesiones en el período.</td></tr>';
+}
+
+function buildHM(sess){
+  var DAYS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  var mat=Array.from({length:7},function(){return Array(24).fill(0);});
+  sess.forEach(function(s){mat[s.dow][s.hour]++;});
+  var mx=Math.max.apply(null,mat.reduce(function(a,r){return a.concat(r);},[]));if(mx===0)mx=1;
+  var g=document.getElementById('hmgrid');g.innerHTML='';
+  var e0=document.createElement('div');e0.className='hmlbl';g.appendChild(e0);
+  for(var h=0;h<24;h++){var hl=document.createElement('div');hl.className='hmlbl h';hl.textContent=h+'h';g.appendChild(hl);}
+  DAYS.forEach(function(day,d){
+    var lbl=document.createElement('div');lbl.className='hmlbl';lbl.textContent=day;g.appendChild(lbl);
+    for(var h=0;h<24;h++){
+      var v=mat[d][h];var cell=document.createElement('div');cell.className='hmcell';
+      cell.style.background=v===0?'var(--bg2)':'rgba(23,180,232,'+(0.1+v/mx*.85)+')';
+      cell.setAttribute('data-tip',day+' '+h+':00h — '+v+' sesión'+(v!==1?'es':''));
+      g.appendChild(cell);
+    }
+  });
+}
+
+/* ══ HISTORY ══ */
+function renderHI(){
+  var h=S.hist;
+  var tb=document.getElementById('htbody');
+  if(!h.length){tb.innerHTML='<tr><td colspan="10" class="nodata">Sin snapshots. El trigger genera uno cada noche automáticamente.</td></tr>';}
+  else{
+    tb.innerHTML=[].concat(h).reverse().map(function(r){
+      var c=Number(r.pctRegistrado||0)>=80?'pt':Number(r.pctRegistrado||0)>=60?'po':'pr';
+      return '<tr><td style="font-family:var(--fm);font-size:10px">'+r.fecha+'</td>'
+        +'<td>'+r.totalVendido+'</td><td>'+r.totalRegistrado+'</td>'
+        +'<td><span class="pill '+c+'">'+(r.pctRegistrado||0)+'%</span></td>'
+        +'<td>'+r.activosMes+'</td><td>'+(r.pctActivosMes||0)+'%</td>'
+        +'<td>'+(r.retencion||0)+'%</td><td>'+(r.indiceConstancia||0)+'</td>'
+        +'<td>'+(r.powerUsers||0)+'</td><td>'+(r.enRiesgo||0)+'</td></tr>';
+    }).join('');
+  }
+  if(h.length){
+    var last=h[h.length-1],prev=h.length>1?h[h.length-2]:null;
+    var diff=prev?Math.round(Number(last.pctRegistrado||0)-Number(prev.pctRegistrado||0)):0;
+    document.getElementById('hkpis').innerHTML=
+      kc(diff>=0?'t':'r','📈','Tendencia Registro',(diff>=0?'+':'')+diff+'%','vs snapshot anterior',
+        'Cambio en % de registro entre los dos últimos snapshots. Positivo = mejora en adopción.')+
+      kc('b','📅','Snapshots',h.length,'períodos registrados',
+        'Número de snapshots históricos disponibles. Mayor número = tendencias más confiables.')+
+      kc(Number(last.retencion||0)>=50?'t':Number(last.retencion||0)>=30?'o':'r','🔁','Última Retención',(last.retencion||0)+'%','último snapshot',
+        'Tasa de retención del snapshot más reciente.')+
+      kc('p','📐','Último Constancia',(last.indiceConstancia||0),'sesiones/usuario',
+        'Índice de constancia del snapshot más reciente.');
+  }
+  var labels=h.map(function(r){return String(r.fecha).slice(5);});
+  dC('hreg');
+  S.charts['hreg']=new Chart(document.getElementById('ch-hreg'),{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'Vendidos',data:h.map(function(r){return r.totalVendido||0;}),borderColor:'#17b4e8',backgroundColor:'rgba(23,180,232,.05)',fill:true,tension:.4,pointRadius:2.5},
+      {label:'Registrados',data:h.map(function(r){return r.totalRegistrado||0;}),borderColor:'#00e5c4',backgroundColor:'rgba(0,229,196,.06)',fill:true,tension:.4,pointRadius:2.5}
+    ]},options:cO(null,BS)
+  });
+  dC('hadv');
+  S.charts['hadv']=new Chart(document.getElementById('ch-hadv'),{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'% Activos',data:h.map(function(r){return r.pctActivosMes||0;}),borderColor:'#f0b429',tension:.4,pointRadius:2.5,borderWidth:1.5},
+      {label:'Retención %',data:h.map(function(r){return r.retencion||0;}),borderColor:'#9b7fe8',tension:.4,pointRadius:2.5,borderWidth:1.5},
+      {label:'Índice Const.',data:h.map(function(r){return r.indiceConstancia||0;}),borderColor:'#00e5c4',tension:.4,pointRadius:2.5,borderWidth:1.5}
+    ]},options:cO(null,BS)
+  });
+}
+function saveSnap(){
+  lov('Guardando snapshot…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      hov();
+      if(r.ok){toast('Snapshot guardado ✅','s');google.script.run.withSuccessHandler(function(h){S.hist=h.history||[];renderHI();}).getHistory(S.codigo);}
+      else{toast('Error: '+r.msg,'e');}
+    })
+    .withFailureHandler(function(e){hov();toast('Error: '+e.message,'e');})
+    .saveHistorySnapshot(S.codigo);
+}
+
+/* ══ TABS ══ */
+function sw(name){
+  document.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on');});
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('on');});
+  var tab = document.getElementById('tab-'+name);
+  var pane = document.getElementById('pane-'+name);
+  if(!tab || !pane) return;
+  tab.classList.add('on');
+  pane.classList.add('on');
+  if(name==='es') { renderES(); return; }
+  if(name==='mo'){
+    if(S.mon){ renderMO(); }
+    else {
+      var ph = document.getElementById('mkpis');
+      if(ph) ph.innerHTML='<div class="nodata" style="padding:20px">⏳ Cargando análisis mensual… espera unos segundos.</div>';
+    }
+    return;
+  }
+  if(name==='yy' && S.yoy) renderYY();
+  if(name==='av' && S.adv) renderAV();
+  if(name==='st' && S.stats) renderST();
+  if(name==='co' && S.corr) renderCO();
+}
+
+/* ══ PDF REPORT — Lenguaje pedagógico para docentes y coordinadores del colegio ══ */
+function buildPDF(period, fromDate, toDate){
+  var a=S.ana, adv=S.adv;
+  if(!a) return;
+
+  var now = new Date();
+  var MN  = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+             'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var fechaTxt = now.getDate()+' de '+MN[now.getMonth()]+' de '+now.getFullYear();
+
+  var periodoTexto = period==='year'  ? 'Año '+now.getFullYear()
+                   : period==='month' ? 'Mes de '+MN[now.getMonth()]
+                   : period==='week'  ? 'Mes actual'
+                   : period==='custom'&& fromDate&&toDate ? 'Del '+fromDate+' al '+toDate
+                   : 'Historia completa';
+
+  // Filtrar sesiones por período
+  var pSess = S.sess.filter(function(s){
+    if(!period||period==='all') return true;
+    var d=new Date(s.ts);
+    if(period==='year')  return d.getFullYear()===now.getFullYear();
+    if(period==='month') return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    if(period==='week')  return (now-d)/86400000<=7;
+    if(period==='custom'&&fromDate&&toDate)
+      return d>=new Date(fromDate)&&d<=new Date(toDate+'T23:59:59');
+    return true;
+  });
+
+  // Construir lista de estudiantes
+  var umap={};
+  pSess.forEach(function(s){
+    var k=s.docId||s.name;
+    if(!umap[k])umap[k]={name:s.name,docId:s.docId,grade:s.grade,sessions:0,lastTs:0,lastDate:''};
+    umap[k].sessions++;
+    if(s.ts>umap[k].lastTs){umap[k].lastTs=s.ts;umap[k].lastDate=s.date;}
+  });
+  var conSesion=Object.keys(umap).map(function(k){return umap[k];})
+    .sort(function(a,b){return b.sessions-a.sessions;});
+  var sinSesion=S.baseComplete?S.baseComplete.nuncaAccedieron||[]:[];
+  var atRisk=conSesion.filter(function(u){return (now-new Date(u.lastTs))/86400000>14;});
+  var top5=conSesion.slice(0,5);
+  var totalBase=S.baseComplete?S.baseComplete.totalEnBase:conSesion.length;
+
+  function nivel(s){return s>=10?'Muy activo':s>=5?'Activo':s>=2?'Participando':'Recién empieza';}
+
+  // Grados
+  var gradeMap={};
+  conSesion.forEach(function(u){if(!gradeMap[u.grade])gradeMap[u.grade]=0;gradeMap[u.grade]++;});
+  var bcg=S.baseComplete&&S.baseComplete.porGrado||{};
+  var GRADES=['Transición','Primero','Segundo','Tercero','Cuarto','Quinto',
+              'Sexto','Séptimo','Octavo','Noveno','Décimo','Onceavo'];
+  var gradeRows=GRADES.filter(function(g){return bcg[g]||gradeMap[g];}).map(function(g){
+    var total=bcg[g]?bcg[g].total:(gradeMap[g]||0);
+    var activos=gradeMap[g]||0;
+    var sin=bcg[g]?bcg[g].sinSesion:0;
+    var ico=sin===0?'🌟':activos===0?'🔴':sin>activos?'⚠️':'✅';
+    return '<tr style="background:'+(GRADES.indexOf(g)%2===0?'#f8f9fc':'#fff')+'"><td><strong>'+g+'</strong></td>'
+      +'<td style="text-align:center;font-weight:700;color:#1a7a4a">'+activos+'</td>'
+      +'<td style="text-align:center;color:#8b1a1a">'+sin+'</td>'
+      +'<td style="text-align:center;font-size:16px">'+ico+'</td></tr>';
+  }).join('');
+
+  var top5Rows=top5.map(function(u,i){
+    return '<tr style="background:'+(i%2===0?'#edfff5':'#fff')+'"><td style="font-weight:800;color:#1a7a4a;text-align:center">'+(i+1)+'</td>'
+      +'<td><strong>'+u.name+'</strong></td><td style="text-align:center">'+u.grade+'</td>'
+      +'<td style="text-align:center;font-weight:700">'+u.sessions+'</td>'
+      +'<td style="text-align:center">'+nivel(u.sessions)+'</td></tr>';
+  }).join('');
+
+  var atRiskRows=atRisk.slice(0,10).map(function(u,i){
+    var dias=Math.round((now-new Date(u.lastTs))/86400000);
+    return '<tr style="background:'+(i%2===0?'#fffaeb':'#fff')+'"><td><strong>'+u.name+'</strong></td>'
+      +'<td style="text-align:center">'+u.grade+'</td>'
+      +'<td style="text-align:center;color:#888">'+u.lastDate+'</td>'
+      +'<td style="text-align:center;font-weight:700;color:#7a5800">'+dias+' días</td></tr>';
+  }).join('');
+
+  var sinRows=sinSesion.slice(0,15).map(function(u,i){
+    return '<tr style="background:'+(i%2===0?'#fff0f0':'#fff')+'"><td><strong>'+(u.name||'')+'</strong></td>'
+      +'<td style="text-align:center">'+(u.grade||'')+'</td>'
+      +'<td style="text-align:center;color:#888">'+(u.docId||'')+'</td></tr>';
+  }).join('');
+
+  var html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/>'
+    +'<title>Recursos Merani — '+a.colegio+'</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>'
+    +'<style>'
+    +'@page{size:A4;margin:15mm 16mm 15mm 18mm}'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'body{font-family:Montserrat,sans-serif;font-size:9.5pt;font-weight:300;line-height:1.6;color:#1a1a2e}'
+    +'.cover{page-break-after:always;min-height:260mm;display:flex;flex-direction:column;justify-content:flex-end;padding:18mm 0;position:relative}'
+    +'.stripe{position:absolute;top:0;left:-18mm;right:-16mm;height:5px;background:linear-gradient(90deg,#17b4e8,#00e5c4,#f0b429)}'
+    +'.tag{display:inline-block;background:#e8f8ff;border:1px solid #b0dff0;border-radius:100px;padding:4px 14px;font-size:8pt;font-weight:700;letter-spacing:1px;color:#0e6a90;margin-bottom:16px}'
+    +'.cover h1{font-size:28pt;font-weight:900;line-height:1.1;margin-bottom:8px;color:#050d1a}'
+    +'.cover h1 em{color:#17b4e8;font-style:normal;display:block}'
+    +'.cover h2{font-size:10pt;font-weight:300;color:#555;margin-bottom:24px;line-height:1.65}'
+    +'.inst{font-size:14pt;font-weight:800;color:#050d1a;margin-bottom:5px;border-top:2px solid #17b4e8;padding-top:14px}'
+    +'.meta{font-size:8.5pt;color:#888;line-height:1.9}'
+    +'section{margin-bottom:8mm;page-break-inside:avoid}'
+    +'.sec-title{font-size:12pt;font-weight:800;color:#050d1a;padding:5px 0 5px 12px;border-left:4px solid #17b4e8;margin-bottom:8px}'
+    +'.intro-box{background:#f0f8ff;border:1px solid #cce5f5;border-radius:6px;padding:10px 13px;font-size:9pt;font-weight:300;color:#333;line-height:1.7;margin-bottom:10px}'
+    +'.nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}'
+    +'.num-card{padding:12px;border-radius:6px;text-align:center}'
+    +'.num-card.blue{background:#e8f4ff;border:1px solid #b0d4f0}'
+    +'.num-card.green{background:#edfff5;border:1px solid #9fe6c0}'
+    +'.num-card.red{background:#fff0f0;border:1px solid #f0b0b0}'
+    +'.num-card.yellow{background:#fffaeb;border:1px solid #f0d890}'
+    +'.num-val{font-size:24pt;font-weight:900;line-height:1}'
+    +'.num-card.blue .num-val{color:#0e6a90}'
+    +'.num-card.green .num-val{color:#1a7a4a}'
+    +'.num-card.red .num-val{color:#8b1a1a}'
+    +'.num-card.yellow .num-val{color:#7a5800}'
+    +'.num-lbl{font-size:8pt;font-weight:600;color:#666;margin-top:3px}'
+    +'.note{background:#fffaeb;border-left:3px solid #f0b429;padding:8px 12px;border-radius:4px;font-size:8.5pt;color:#555;margin-top:8px;line-height:1.65}'
+    +'.alert{background:#fff0f0;border-left:3px solid #e05050;padding:8px 12px;border-radius:4px;font-size:8.5pt;color:#555;margin-top:8px;line-height:1.65}'
+    +'.good{background:#edfff5;border-left:3px solid #1a7a4a;padding:8px 12px;border-radius:4px;font-size:8.5pt;color:#555;margin-top:8px;line-height:1.65}'
+    +'table{width:100%;border-collapse:collapse;font-size:8.5pt}'
+    +'thead th{padding:6px 8px;font-weight:700;font-size:8pt;letter-spacing:.2px}'
+    +'td{padding:5px 8px;border-bottom:1px solid #eaecf4;vertical-align:middle}'
+    +'.footer{text-align:center;font-size:7.5pt;color:#aaa;margin-top:8mm;border-top:1px solid #e4e8f0;padding-top:8px;line-height:1.9}'
+    +'</style></head><body>'
+
+    // ── PORTADA ──
+    +'<div class="cover"><div class="stripe"></div>'
+    +'<div class="tag">📗 Plataforma Recursos Merani · Lectores Competentes</div>'
+    +'<h1>Habilidades de<em>Pensamiento</em></h1>'
+    +'<h2>Informe de participación en los retos gamificados<br/>Plataforma Recursos Merani — FSAM</h2>'
+    +'<div class="inst">'+a.colegio+'</div>'
+    +'<p class="meta">Período: <strong>'+periodoTexto+'</strong>'
+    +'&nbsp;·&nbsp;Generado el '+fechaTxt+'<br/>'
+    +conSesion.length+' estudiantes participando activamente'
+    +(sinSesion.length>0?' · '+sinSesion.length+' pendientes de iniciar':'')
+    +'</p></div>'
+
+    // ── SECCIÓN 1: EN RESUMEN ──
+    +'<section><div class="sec-title">En resumen: ¿qué está pasando?</div>'
+    +'<div class="intro-box">La Plataforma Recursos Merani acompaña a tus estudiantes en el desarrollo de habilidades de pensamiento a través de retos y desafíos gamificados. Cuanto más retos resuelven, más fuerte se vuelve su pensamiento crítico, creativo y sistemático. Este informe te muestra el estado actual de participación.</div>'
+    +'<div class="nums">'
+    +'<div class="num-card blue"><div class="num-val">'+totalBase+'</div><div class="num-lbl">Estudiantes con acceso a la plataforma</div></div>'
+    +'<div class="num-card green"><div class="num-val">'+conSesion.length+'</div><div class="num-lbl">Resolviendo retos en este período</div></div>'
+    +'<div class="num-card red"><div class="num-val">'+sinSesion.length+'</div><div class="num-lbl">Aún no han iniciado ningún reto</div></div>'
+    +'</div>'
+    +(sinSesion.length===0
+      ?'<div class="good">✅ <strong>¡Todos los estudiantes ya iniciaron!</strong> Esto es un logro importante. Ahora el foco es mantener la constancia y aumentar la intensidad de los retos.</div>'
+      :'<div class="alert">⚠️ <strong>'+sinSesion.length+' estudiantes todavía no han dado el primer paso.</strong> La experiencia muestra que un docente que acompaña al estudiante en su primer reto multiplica por 3 la probabilidad de que continúe participando. ¡El primer acceso es el más importante!</div>')
+    +'</section>'
+
+    // ── SECCIÓN 2: POR GRADO ──
+    +'<section><div class="sec-title">¿Cómo va cada grado?</div>'
+    +'<table><thead style="background:#050d1a;color:#fff"><tr>'
+    +'<th>Grado</th><th style="text-align:center">Resolviendo retos</th><th style="text-align:center">Sin iniciar</th><th style="text-align:center">Situación</th>'
+    +'</tr></thead><tbody>'+gradeRows+'</tbody></table>'
+    +'<div class="note">💡 Los grados con 🔴 necesitan atención prioritaria esta semana. Los grados con 🌟 son ejemplo — pregúntale a ese docente qué está haciendo diferente y compártelo con los demás.</div>'
+    +'</section>'
+
+    // ── SECCIÓN 3: PARA RECONOCER ──
+    +(top5.length?'<section><div class="sec-title">⭐ Estudiantes que se destacan — merecen reconocimiento</div>'
+    +'<div class="intro-box">Estos estudiantes han resuelto más retos que sus compañeros. Reconocerlos públicamente (izada, tablón, mensaje a los padres) tiene un efecto positivo en toda la comunidad educativa — sus compañeros se motivan al ver que el esfuerzo se reconoce.</div>'
+    +'<table><thead style="background:#1a7a4a;color:#fff"><tr>'
+    +'<th style="text-align:center">#</th><th>Estudiante</th><th style="text-align:center">Grado</th><th style="text-align:center">Retos resueltos</th><th style="text-align:center">Estado</th>'
+    +'</tr></thead><tbody>'+top5Rows+'</tbody></table>'
+    +'<div class="good">🏆 Comparte estos nombres con la coordinación y el rector. Un reconocimiento formal en la próxima izada puede motivar a toda la institución.</div>'
+    +'</section>':'')
+
+    // ── SECCIÓN 4: NECESITAN APOYO ──
+    +(atRisk.length?'<section><div class="sec-title">⚠️ Estudiantes que necesitan un empujoncito</div>'
+    +'<div class="intro-box">Estos estudiantes empezaron a resolver retos pero llevan más de 2 semanas sin actividad. No los damos por perdidos — solo necesitan que alguien los invite de vuelta. Un mensaje directo del docente o un reto motivador puede reactivarlos.</div>'
+    +'<table><thead style="background:#7a5800;color:#fff"><tr>'
+    +'<th>Estudiante</th><th style="text-align:center">Grado</th><th style="text-align:center">Último reto</th><th style="text-align:center">Días sin actividad</th>'
+    +'</tr></thead><tbody>'+atRiskRows+'</tbody></table>'
+    +(atRisk.length>10?'<div class="note">Se muestran los 10 primeros. El informe Excel tiene la lista completa.</div>':'')
+    +'</section>':'')
+
+    // ── SECCIÓN 5: AÚN NO HAN INICIADO ──
+    +(sinSesion.length?'<section><div class="sec-title">🔴 Estudiantes que aún no han iniciado ningún reto</div>'
+    +'<div class="intro-box">Tienen acceso a la plataforma pero no han resuelto ningún reto todavía. La acción más efectiva es que el docente los acompañe en su primer acceso dentro del aula. No es necesario esperar — cualquier clase es una buena oportunidad.</div>'
+    +'<table><thead style="background:#8b1a1a;color:#fff"><tr>'
+    +'<th>Estudiante</th><th style="text-align:center">Grado</th><th style="text-align:center">Documento</th>'
+    +'</tr></thead><tbody>'+sinRows+'</tbody></table>'
+    +(sinSesion.length>15?'<div class="alert">Se muestran los primeros 15 estudiantes. Descarga el informe Excel para obtener la lista completa con todos los '+sinSesion.length+' estudiantes.</div>':'')
+    +'</section>':'')
+
+    // ── PIE DE PÁGINA ──
+    +'<div class="footer"><strong>Plataforma Recursos Merani — Lectores Competentes</strong><br/>'
+    +'Fundación Social Alberto Merani (FSAM) · Cualificación de Habilidades de Pensamiento<br/>'
+    +a.colegio+' · '+periodoTexto+' · Generado el '+fechaTxt
+    +'</div></body></html>';
+
+  var win=window.open('','_blank');
+  win.document.write(html);
+  win.document.close();
+  setTimeout(function(){win.print();},800);
+}
+
+
+/* ══ Velocity for admin panel ══ */
+function renderNetVelocity() {
+  if (!S.velocity || !S.velocity.length || !S.net) return;
+  // Merge velocity data with school names from net.colegios
+  var schoolNames = {};
+  if (S.net && S.net.colegios) {
+    S.net.colegios.forEach(function(c){ schoolNames[c.codigo] = c.colegio; });
+  }
+  var vel = S.velocity
+    .filter(function(v){ return v.u1 >= 3 || v.u0 >= 3; })
+    .map(function(v){ return {
+      colegio    : schoolNames[v.codigo] || v.codigo,
+      codigo     : v.codigo,
+      u0         : v.u0, u1:v.u1, u2:v.u2,
+      growth     : v.growthRecent,
+      acceleration: v.acceleration
+    }; })
+    .sort(function(a,b){ return b.acceleration - a.acceleration; });
+
+  if (!vel.length) return;
+
+  // Add velocity section to Estado de la Red tab
+  var existing = document.getElementById('net-velocity-card');
+  if (existing) return; // already rendered
+
+  var container = document.getElementById('apane-ar');
+  if (!container) return;
+
+  var card = document.createElement('div');
+  card.id = 'net-velocity-card';
+  card.className = 'ccard ccard-full';
+  card.innerHTML = '<div class="chdr">'
+    +'<div><div class="ctit">Colegios que más Aceleran vs Desaceleran</div>'
+    +'<div class="csub">Velocidad de cambio mensual — ¿quién está mejorando su ritmo de crecimiento?</div></div>'
+    +'<span class="cbadge t" data-tip="La aceleración (pp = puntos porcentuales) mide si el crecimiento de usuarios únicos está aumentando o disminuyendo. Un colegio con aceleración positiva no solo crece, sino que crece CADA VEZ MÁS RÁPIDO. Identifica las instituciones que están desarrollando momentum pedagógico real con la plataforma.">Aceleración Red</span>'
+    +'</div>'
+    +'<div class="tscroll" style="max-height:380px"><table class="tbl"><thead><tr>'
+    +'<th>#</th><th>Colegio</th>'
+    +'<th data-tip="Usuarios únicos hace 2 meses">M-2</th>'
+    +'<th data-tip="Usuarios únicos el mes anterior">M-1</th>'
+    +'<th data-tip="Usuarios únicos este mes">Mes actual</th>'
+    +'<th data-tip="Crecimiento porcentual este mes vs el anterior">Δ% mes</th>'
+    +'<th data-tip="Aceleración = crecimiento actual − crecimiento anterior. Positivo = ganando velocidad">Aceleración</th>'
+    +'</tr></thead><tbody>'
+    +vel.slice(0,20).map(function(v,i){
+      var gc = v.growth>=0?'pt':'pr';
+      var ac = v.acceleration>5?'pt':v.acceleration>=0?'pb':v.acceleration>=-10?'po':'pr';
+      var mSign = v.growth>=0?'+':'';
+      var aSign = v.acceleration>=0?'+':'';
+      return '<tr><td style="font-weight:700;color:var(--t2)">'+(i+1)+'</td>'
+        +'<td style="font-weight:500">'+v.colegio+'</td>'
+        +'<td style="text-align:center;font-family:var(--fm);font-size:10px;color:var(--t3)">'+v.u2+'</td>'
+        +'<td style="text-align:center;font-family:var(--fm);font-size:10px;color:var(--t2)">'+v.u1+'</td>'
+        +'<td style="text-align:center;font-family:var(--fm);font-size:11px;font-weight:600;color:var(--blue)">'+v.u0+'</td>'
+        +'<td><span class="pill '+gc+'">'+mSign+v.growth+'%</span></td>'
+        +'<td><span class="pill '+ac+'">'+aSign+v.acceleration+'pp</span></td></tr>';
+    }).join('')
+    +'</tbody></table></div>';
+  container.appendChild(card);
+}
+
+// Hook velocity into admin render
+var _origRenderNetEstado = renderNetEstado;
+renderNetEstado = function() {
+  _origRenderNetEstado();
+  setTimeout(function(){ renderNetVelocity(); }, 100);
+};
+
+/* ══ STUDENT LIST (moved from broken chart tag) ══ */
+/* ══════════════════════════════════════════════
+   LISTA DE ESTUDIANTES — renderES()
+══════════════════════════════════════════════ */
+var _estData = []; // full merged list (with + without sessions)
+
+function renderES() {
+  // Reset Estado filter to "Todos" on each render
+  var estEl = document.getElementById('est-estado');
+  if (estEl && estEl.value !== 'all' && !estEl._userChanged) estEl.value = 'all';
+
+  // Build merged list: students with sessions + never-accessed
+  var withSess = {};
+  S.sess.forEach(function(s) {
+    var k = s.docId || s.name;
+    if (!withSess[k]) withSess[k] = {
+      name:s.name, docId:s.docId, grade:s.grade,
+      libro:s.libro, codigoLibro:s.codigoLibro||'',
+      fechaRegistro:s.fechaRegistro||'', diasActivacion:s.diasActivacion,
+      sessions:0, lastDate:'', lastTs:0
+    };
+    withSess[k].sessions++;
+    if (s.ts > withSess[k].lastTs) {
+      withSess[k].lastTs  = s.ts;
+      withSess[k].lastDate= s.date;
+      withSess[k].libro   = s.libro;
+    }
+  });
+
+  var estList = Object.keys(withSess).map(function(k){ return withSess[k]; });
+
+  // Add never-accessed from baseComplete
+  if (S.baseComplete && S.baseComplete.nuncaAccedieron) {
+    S.baseComplete.nuncaAccedieron.forEach(function(n) {
+      var k = n.docId || n.name;
+      if (!withSess[k]) {
+        estList.push({
+          name:n.name, docId:n.docId, grade:n.grade,
+          libro:n.libro||'—', codigoLibro:n.codigoLibro||'',
+          fechaRegistro:n.fechaRegistro||'—', diasActivacion:null,
+          sessions:0, lastDate:'—', lastTs:0
+        });
+      }
+    });
+  }
+
+  // Sort: with sessions first (by lastTs desc), then never-accessed
+  estList.sort(function(a,b) {
+    if (a.sessions>0 && b.sessions===0) return -1;
+    if (a.sessions===0 && b.sessions>0) return 1;
+    return b.lastTs - a.lastTs;
+  });
+
+  _estData = estList;
+
+  // Populate grade filter
+  var grades = Array.from(new Set(estList.map(function(e){return e.grade;}).filter(Boolean))).sort();
+  var gSel = document.getElementById('est-grade');
+  if (gSel) {
+    gSel.innerHTML = '<option value="all">Todos</option>';
+    grades.forEach(function(g){
+      var o=document.createElement('option'); o.value=o.textContent=g; gSel.appendChild(o);
+    });
+  }
+
+  filterEstudiantes();
+}
+
+function filterEstudiantes() {
+  var search = (document.getElementById('est-search')||{value:''}).value.toLowerCase();
+  var grade  = (document.getElementById('est-grade')||{value:'all'}).value;
+  var estado = (document.getElementById('est-estado')||{value:'all'}).value;
+
+  var filtered = _estData.filter(function(e) {
+    if (grade!=='all' && e.grade!==grade) return false;
+    if (estado==='activo' && e.sessions===0) return false;
+    if (estado==='nunca'  && e.sessions>0)  return false;
+    if (search) {
+      var hay = (e.name||'').toLowerCase().indexOf(search)>=0 ||
+                (e.docId||'').toLowerCase().indexOf(search)>=0;
+      if (!hay) return false;
+    }
+    return true;
+  });
+
+  var countEl = document.getElementById('est-count');
+  if (countEl) countEl.textContent = filtered.length + ' de ' + _estData.length + ' estudiantes';
+
+  var tbody = document.getElementById('est-tbody');
+  if (!tbody) return;
+
+  if (!filtered.length) {
+    tbody.innerHTML='<tr><td colspan="8" class="nodata">Sin resultados.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice(0, 500).map(function(e, i) {
+    var hasSess = e.sessions > 0;
+    var stColor = hasSess ? 'var(--teal)' : 'var(--rose)';
+    var stLabel = e.sessions >= 10 ? '⚡ Power' :
+                  e.sessions >= 5  ? '✅ Regular' :
+                  e.sessions >= 2  ? '📖 Ocasional' :
+                  e.sessions === 1 ? '👣 Esporádico' :
+                                     '🚫 Sin acceso';
+    var stPill  = e.sessions >= 5  ? 'pt' :
+                  e.sessions >= 2  ? 'pb' :
+                  e.sessions === 1 ? 'po' : 'pr';
+    return '<tr>'
+      + '<td style="color:var(--t3);font-family:var(--fm);font-size:10px">'+(i+1)+'</td>'
+      + '<td style="font-weight:500">'+( e.name||'—' )+'</td>'
+      + '<td style="font-family:var(--fm);font-size:10px;color:var(--t2)">'+( e.docId||'—' )+'</td>'
+      + '<td><span class="pill pb">'+( e.grade||'—' )+'</span></td>'
+      + '<td style="font-size:11px;color:var(--t2)">'+( e.libro||'—' )+'</td>'
+      + '<td style="text-align:center;font-weight:700;color:'+stColor+'">'+e.sessions+'</td>'
+      + '<td style="font-family:var(--fm);font-size:10px;color:var(--t3)">'+( e.lastDate||'—' )+'</td>'
+      + '<td><span class="pill '+stPill+'">'+stLabel+'</span></td>'
+      + '</tr>';
+  }).join('');
+
+  if (filtered.length > 500) {
+    tbody.innerHTML += '<tr><td colspan="8" style="text-align:center;padding:12px;font-size:11px;color:var(--t3)">Mostrando 500 de '+filtered.length+' — usa los filtros para acotar la búsqueda</td></tr>';
+  }
+}
+
+/* ══════════════════════════════════════════════
+   ADMIN PANEL — COORDINACIÓN PEDAGÓGICA
+══════════════════════════════════════════════ */
+function swA(name){
+  document.querySelectorAll('.atbtn').forEach(function(b){b.classList.remove('on');});
+  document.querySelectorAll('.apane').forEach(function(p){p.classList.remove('on');});
+  document.getElementById('atab-'+name).classList.add('on');
+  document.getElementById('apane-'+name).classList.add('on');
+}
+function loadAdmin(){
+  lov('Cargando datos de la Red…');
+  google.script.run
+    .withSuccessHandler(function(r){
+      hov();
+      if(r===null||r===undefined){toast('Reintentando…','i');setTimeout(loadAdmin,3500);return;}
+      if(!r.ok){toast('Error: '+(r.msg||'desconocido'),'e');return;}
+      S.net=r.net||null; S.netAdv=r.netAdv||null; S.velocity=r.velocity||[];
+      if(!S.net){toast('Sin datos de red','e');return;}
+      renderNetEstado(); renderNetActividad();
+      renderNetIntervenciones(); renderNetRankings(); renderNetTendencias();
+      toast('Red Merani — '+S.net.totalColegios+' colegios ✅','s');
+    })
+    .withFailureHandler(function(e){hov();toast('Error: '+e.message,'e');})
+    .getAllDataForNetwork();
+}
+function semCard(cls,ico,color,num,label,sub){
+  return '<div class="sem-card '+cls+'"><div class="sem-icon">'+ico+'</div>'
+    +'<div><div class="sem-label">'+label+'</div>'
+    +'<div class="sem-num">'+num+'</div>'
+    +'<div class="sem-sub">'+sub+'</div></div></div>';
+}
+function renderNetEstado(){
+  var n=S.net; if(!n) return;
+  document.getElementById('semaforo-row').innerHTML=
+    semCard('verde','🟢','verde',n.verde,'Colegios Óptimos',n.verde+' · Registro ≥80%')+
+    semCard('naranja','🟡','naranja',n.naranja,'En Proceso',n.naranja+' · 60-79%')+
+    semCard('rojo','🔴','rojo',n.rojo,'Críticos',n.rojo+' · Registro <60%');
+  var pc=n.netPct>=80?'t':n.netPct>=60?'o':'r';
+  document.getElementById('net-kgrid').innerHTML=
+    kc('b','🏫','Colegios en la Red',n.totalColegios,'instituciones educativas','Total de colegios en la Red Alberto Merani.')+
+    kc('b','📚','Licencias Red',n.netVendido,'total con acceso','Total de licencias activas en la Red.')+
+    kc(pc,'✅','Registrados Red',n.netRegistrado,n.netPct+'% · meta ≥80%','Total de estudiantes con cuenta activa en la Red.')+
+    kc(n.pctPassKPI>=80?'t':'r','🎯','Colegios Aprueban',n.passKPI,n.pctPassKPI+'% · meta 100%','Colegios que superan el umbral institucional.')+
+    kc(n.critical&&n.critical.length===0?'t':'r','🚨','Críticos',n.critical?n.critical.length:0,'<30% de registro','Requieren intervención inmediata.')+
+    kc('p','❌','Pendientes',n.failKPI,'no alcanzan el KPI','Colegios que necesitan acompañamiento.');
+  dC('semaforo');
+  S.charts['semaforo']=new Chart(document.getElementById('ch-semaforo'),{type:'doughnut',
+    data:{labels:['Óptimo','En proceso','Crítico'],datasets:[{data:[n.verde,n.naranja,n.rojo],
+      backgroundColor:['rgba(0,229,196,.8)','rgba(240,180,41,.8)','rgba(240,64,96,.7)'],
+      borderColor:['#00e5c4','#f0b429','#f04060'],borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'60%',
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}}}});
+  dC('kpi-red');
+  S.charts['kpi-red']=new Chart(document.getElementById('ch-kpi-red'),{type:'doughnut',
+    data:{labels:['Aprueba','No aprueba'],datasets:[{data:[n.passKPI,n.failKPI],
+      backgroundColor:['rgba(0,229,196,.8)','rgba(240,64,96,.5)'],
+      borderColor:['#00e5c4','#f04060'],borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:true,cutout:'65%',
+      plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}}}});
+  var gs=n.gradeStats||[];
+  if(gs.length){dC('net-grades');S.charts['net-grades']=new Chart(document.getElementById('ch-net-grades'),{
+    type:'bar',data:{labels:gs.map(function(g){return g.grade;}),datasets:[
+      {label:'Códigos',data:gs.map(function(g){return g.vendidos;}),backgroundColor:'rgba(23,180,232,.2)',borderColor:'#17b4e8',borderWidth:1,borderRadius:3},
+      {label:'Registrados',data:gs.map(function(g){return g.registrados;}),backgroundColor:'rgba(0,229,196,.6)',borderColor:'#00e5c4',borderWidth:1,borderRadius:3}
+    ]},options:cO(null,BS)});}
+  setTimeout(function(){renderNetVelocity();},100);
+}
+function renderNetActividad(){
+  var adv=S.netAdv; if(!adv) return;
+  document.getElementById('netadv-kgrid').innerHTML=
+    kc('b','📊','Sesiones Totales',adv.totalSessions,'históricas acumuladas','Total de sesiones en la Red.')+
+    kc('t','👥','Usuarios Únicos',adv.totalUniqueUsers,'histórico','Total de estudiantes distintos.')+
+    kc(adv.monthGrowth>=0?'t':'r','📈','Crecimiento Mensual',(adv.monthGrowth>=0?'+':'')+adv.monthGrowth+'%',adv.thisMonthU+' vs '+adv.lastMonthU,'Comparación mes actual vs anterior.')+
+    kc('o','⏰','Hora Pico',adv.peakHour+':00h','mayor uso en la Red','La hora con más sesiones.')+
+    kc('o','📅','Día Pico',adv.peakDow,'mayor uso en la Red','El día con más actividad.');
+  var md=adv.monthData||[];
+  var netYears=[]; md.forEach(function(m){var y=parseInt(m.month.split('-')[0],10);if(netYears.indexOf(y)===-1)netYears.push(y);}); netYears.sort();
+  var MES2=['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  dC('net-monthly');
+  S.charts['net-monthly']=new Chart(document.getElementById('ch-net-monthly'),{type:'line',
+    data:{labels:md.map(function(m){var p=m.month.split('-');return (MES2[parseInt(p[1],10)]||p[1]);}),
+      datasets:netYears.map(function(yr){var col=yearColor(yr,'line');
+        return{label:String(yr),data:md.map(function(m){return parseInt(m.month.split('-')[0],10)===yr?m.users:null;}),
+          borderColor:col,backgroundColor:yearColor(yr,'bgLight'),fill:false,tension:.4,pointRadius:3,borderWidth:2,spanGaps:false};})},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}},scales:{x:BS.x,y:BS.y}}});
+  var hb=adv.hourBins||Array(24).fill(0),mx=Math.max.apply(null,hb)||1;
+  dC('net-hours');
+  S.charts['net-hours']=new Chart(document.getElementById('ch-net-hours'),{type:'bar',
+    data:{labels:Array.from({length:24},function(_,i){return i+'h';}),
+      datasets:[{label:'Sesiones',data:hb,borderRadius:3,borderWidth:0,
+        backgroundColor:hb.map(function(v){return 'rgba(23,180,232,'+(0.15+v/mx*.65)+')';})}]},options:cO(null,BS)});
+  var db=adv.dowBins||Array(7).fill(0);
+  dC('net-dow');
+  S.charts['net-dow']=new Chart(document.getElementById('ch-net-dow'),{type:'bar',
+    data:{labels:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
+      datasets:[{label:'Sesiones',data:db,borderRadius:5,borderWidth:0,
+        backgroundColor:['rgba(240,180,41,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(23,180,232,.6)','rgba(240,180,41,.6)']}]},options:cO(null,BS)});
+}
+function renderNetIntervenciones(){
+  var n=S.net; if(!n) return;
+  var crit=n.colegios.filter(function(c){return c.pctRegistrado<30;});
+  var high=n.colegios.filter(function(c){return c.pctRegistrado>=30&&c.pctRegistrado<50;});
+  var med=n.colegios.filter(function(c){return c.pctRegistrado>=50&&c.pctRegistrado<80;});
+  document.getElementById('intervention-kpis').innerHTML=
+    '<div class="ccard r fi"><div class="klbl">Prioridad Crítica</div>'+kval(crit.length)+'<div class="ksub"><30%</div></div>'+
+    '<div class="ccard o fi"><div class="klbl">Prioridad Alta</div>'+kval(high.length)+'<div class="ksub">30-49%</div></div>'+
+    '<div class="ccard b fi"><div class="klbl">Prioridad Media</div>'+kval(med.length)+'<div class="ksub">50-79%</div></div>';
+  var sorted=n.colegios.filter(function(c){return !c.pasaKPI;}).sort(function(a,b){return a.pctRegistrado-b.pctRegistrado;});
+  document.getElementById('intervention-tbody').innerHTML=sorted.length?
+    sorted.map(function(c){
+      var pr=c.pctRegistrado<30?'CRÍTICA':c.pctRegistrado<50?'ALTA':'MEDIA';
+      var pc=c.pctRegistrado<30?'pr':c.pctRegistrado<50?'po':'pb';
+      var bc=c.pctRegistrado>=80?'var(--teal)':c.pctRegistrado>=60?'var(--gold)':'var(--rose)';
+      var accion=c.pctRegistrado<30?'Visita presencial urgente':c.pctRegistrado<50?'Llamada al rector + plan 15 días':'Seguimiento quincenal';
+      return '<tr><td style="font-weight:600">'+c.colegio+'</td><td style="font-family:var(--fm);font-size:10px">'+c.codigo+'</td>'
+        +'<td><div class="gbar"><div class="gtrack"><div class="gfill" style="width:'+Math.min(c.pctRegistrado,100)+'%;background:'+bc+'"></div></div>'
+        +'<span style="font-family:var(--fm);font-size:10px;color:'+bc+'">'+c.pctRegistrado+'%</span></div></td>'
+        +'<td style="text-align:center">'+c.activosMes+'</td><td style="text-align:center">'+c.diasActividad+'</td>'
+        +'<td><span class="pill '+pc+'">'+pr+'</span></td>'
+        +'<td style="font-size:11px;color:var(--t2)">'+accion+'</td></tr>';
+    }).join(''):'<tr><td colspan="7" class="nodata">✅ Todos los colegios aprueban.</td></tr>';
+}
+function renderNetRankings(){
+  var n=S.net; if(!n) return;
+  function rt(data){return '<thead><tr><th>#</th><th>Colegio</th><th>% Reg.</th><th>Activos</th><th>KPI</th></tr></thead><tbody>'
+    +data.slice(0,10).map(function(c,i){var pc=c.pctRegistrado>=80?'pt':c.pctRegistrado>=60?'po':'pr';
+      return '<tr><td style="font-weight:700">'+(i+1)+'</td><td>'+c.colegio+'</td>'
+        +'<td><span class="pill '+pc+'">'+c.pctRegistrado+'%</span></td>'
+        +'<td style="font-weight:600;color:var(--teal)">'+c.activosMes+'</td>'
+        +'<td><span class="pill '+(c.pasaKPI?'pt':'pr')+'">'+(c.pasaKPI?'✅':'⚠️')+'</span></td></tr>';
+    }).join('')+'</tbody>';}
+  document.getElementById('top-rank-table').innerHTML=rt(n.byPct||[]);
+  document.getElementById('activos-rank-table').innerHTML=rt(n.byActivos||[]);
+  document.getElementById('full-rank-tbody').innerHTML=(n.byPct||[]).map(function(c,i){
+    var pc=c.pctRegistrado>=80?'pt':c.pctRegistrado>=60?'po':'pr';
+    var bc=c.pctRegistrado>=80?'var(--teal)':c.pctRegistrado>=60?'var(--gold)':'var(--rose)';
+    return '<tr><td style="color:var(--t2)">'+(i+1)+'</td><td style="font-weight:500">'+c.colegio+'</td>'
+      +'<td><div class="gbar"><div class="gtrack"><div class="gfill" style="width:'+Math.min(c.pctRegistrado,100)+'%;background:'+bc+'"></div></div>'
+      +'<span style="font-family:var(--fm);font-size:10px;color:'+bc+'">'+c.pctRegistrado+'%</span></div></td>'
+      +'<td>'+c.totalRegistrado+'</td><td style="font-weight:600;color:var(--teal)">'+c.activosMes+'</td>'
+      +'<td>'+c.diasActividad+'</td>'
+      +'<td><span class="pill '+(c.pasaKPI?'pt':'pr')+'">'+(c.pasaKPI?'Aprueba':'Pendiente')+'</span></td>'
+      +'<td><span class="pill '+pc+'">'+c.health+'</span></td></tr>';
+  }).join('');
+}
+function renderNetTendencias(){
+  var n=S.net,adv=S.netAdv; if(!n) return;
+  if(adv&&adv.dailyData){
+    dC('net-daily');
+    S.charts['net-daily']=new Chart(document.getElementById('ch-net-daily'),{type:'line',
+      data:{labels:(adv.dailyData||[]).map(function(d){return fmtD(d.date);}),
+        datasets:[{label:'Usuarios/día',data:(adv.dailyData||[]).map(function(d){return d.users;}),
+          borderColor:'#17b4e8',backgroundColor:'rgba(23,180,232,.06)',fill:true,tension:.4,pointRadius:2,borderWidth:1.5}]},
+      options:cO(null,{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},maxTicksLimit:12}},y:BS.y})});
+  }
+  var buckets=Array(10).fill(0);
+  (n.colegios||[]).forEach(function(c){buckets[Math.min(9,Math.floor(c.pctRegistrado/10))]++;});
+  dC('net-dist');
+  S.charts['net-dist']=new Chart(document.getElementById('ch-net-dist'),{type:'bar',
+    data:{labels:['0-9%','10-19%','20-29%','30-39%','40-49%','50-59%','60-69%','70-79%','80-89%','90%+'],
+      datasets:[{label:'Colegios',data:buckets,
+        backgroundColor:buckets.map(function(v,i){return i>=8?'rgba(0,229,196,.75)':i>=6?'rgba(240,180,41,.7)':'rgba(240,64,96,.65)';}),borderRadius:5,borderWidth:0}]},
+    options:cO(null,BS)});
+  if(adv&&adv.gradeEngagement&&adv.gradeEngagement.length){
+    var gEng=adv.gradeEngagement.slice(0,12);
+    dC('net-grade-eng');
+    S.charts['net-grade-eng']=new Chart(document.getElementById('ch-net-grade-eng'),{type:'bar',
+      data:{labels:gEng.map(function(g){return g.grade;}),datasets:[{label:'Usuarios',data:gEng.map(function(g){return g.users;}),backgroundColor:'rgba(155,127,232,.7)',borderColor:'#9b7fe8',borderWidth:1,borderRadius:4}]},options:cO(null,BS)});
+  }
+}
+function expNetExcel(){
+  // Build network Excel client-side from already loaded S.net / S.netAdv data
+  if(!S.net){toast('Sin datos de red cargados','e');return;}
+  if(typeof XLSX==='undefined'){toast('Cargando SheetJS…','i');setTimeout(expNetExcel,800);return;}
+  try {
+    var wb=XLSX.utils.book_new();
+    var now=new Date().toLocaleDateString('es-CO');
+    function addSheet(wb,data,name){
+      var ws=XLSX.utils.aoa_to_sheet(data);
+      var maxW={};
+      data.forEach(function(row){row.forEach(function(cell,ci){var l=String(cell||'').length;if(!maxW[ci]||l>maxW[ci])maxW[ci]=l;});});
+      ws['!cols']=Object.keys(maxW).map(function(ci){return{wch:Math.min(maxW[ci]+2,45)};});
+      XLSX.utils.book_append_sheet(wb,ws,name);
+    }
+    var n=S.net;
+    // Resumen
+    addSheet(wb,[
+      ['INFORME RED ALBERTO MERANI — RECURSOS MERANI'],
+      ['Generado: '+now],[''],
+      ['Indicador','Valor'],
+      ['Total colegios',n.totalColegios],
+      ['Licencias Red',n.netVendido],
+      ['Registrados Red',n.netRegistrado+' ('+n.netPct+'%)'],
+      ['Colegios que aprueban KPI',n.passKPI+' de '+n.totalColegios],
+      ['Colegios en verde (≥80%)',n.verde],
+      ['Colegios en naranja (60-79%)',n.naranja],
+      ['Colegios en rojo (<60%)',n.rojo]
+    ],'Resumen Red');
+    // Ranking
+    var rkRows=[['#','Colegio','Código','% Registro','Registrados','Activos Mes','KPI','Semáforo']];
+    (n.byPct||[]).forEach(function(col,i){
+      rkRows.push([i+1,col.colegio,col.codigo,col.pctRegistrado+'%',col.totalRegistrado,col.activosMes,col.pasaKPI?'Sí':'No',col.health]);
+    });
+    addSheet(wb,rkRows,'Ranking');
+    // Intervenciones
+    var ivRows=[['Colegio','Código','% Registro','Activos Mes','Prioridad']];
+    (n.colegios||[]).filter(function(col){return !col.pasaKPI;}).sort(function(a,b){return a.pctRegistrado-b.pctRegistrado;}).forEach(function(col){
+      ivRows.push([col.colegio,col.codigo,col.pctRegistrado+'%',col.activosMes,col.pctRegistrado<30?'CRÍTICA':col.pctRegistrado<50?'ALTA':'MEDIA']);
+    });
+    addSheet(wb,ivRows,'Intervenciones');
+    XLSX.writeFile(wb,'Informe_Red_Merani_'+now.replace(/\//g,'-')+'.xlsx');
+    toast('Excel de la Red descargado ✅','s');
+  } catch(e){toast('Error: '+e.message,'e');}
+}
+function expNetPDF(){if(!S.net){toast('Sin datos de red','e');return;}buildNetworkPDF();}
+function buildNetworkPDF(){
+  var n=S.net; if(!n) return;
+  var now=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+  var filas=(n.colegios||[]).filter(function(c){return !c.pasaKPI;}).sort(function(a,b){return a.pctRegistrado-b.pctRegistrado;}).slice(0,15)
+    .map(function(c,i){return '<tr style="background:'+(i%2?'#f8f9fc':'#fff')+'"><td>'+c.colegio+'</td><td style="text-align:center;font-weight:700">'+c.pctRegistrado+'%</td><td>'+(c.pctRegistrado<30?'CRÍTICA':c.pctRegistrado<50?'ALTA':'MEDIA')+'</td></tr>';}).join('');
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Red Merani</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;800;900&display=swap" rel="stylesheet">'
+    +'<style>@page{size:A4;margin:15mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Montserrat,sans-serif;font-size:9.5pt;font-weight:300;line-height:1.6;color:#1a1a2e}'
+    +'h2{font-size:20pt;font-weight:900;color:#050d1a;margin:6mm 0 3mm}h3{font-size:11pt;font-weight:800;border-left:4px solid #f0b429;padding-left:10px;margin:7mm 0 5px}'
+    +'table{width:100%;border-collapse:collapse;font-size:8.5pt}thead th{background:#050d1a;color:#fff;padding:6px 8px;font-weight:700}td{padding:5px 8px;border-bottom:1px solid #eaecf4}'
+    +'.header{background:linear-gradient(135deg,#050d1a,#0f306a);color:#fff;padding:15mm 18mm;margin:-15mm -15mm 8mm;}'
+    +'.tag{display:inline-block;background:rgba(0,229,196,.2);border:1px solid rgba(0,229,196,.4);border-radius:100px;padding:3px 12px;font-size:7pt;font-weight:700;color:#00e5c4;margin-bottom:10px}'
+    +'.nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0 10px}'
+    +'.nb{padding:10px;border-radius:6px;text-align:center}.nb.g{background:#edfff5;border:1px solid #9fe6c0}.nb.r{background:#fff0f0;border:1px solid #f0b0b0}.nb.b{background:#e8f4ff;border:1px solid #b0d4f0}'
+    +'.nv{font-size:20pt;font-weight:900}.nb.g .nv{color:#1a7a4a}.nb.r .nv{color:#8b1a1a}.nb.b .nv{color:#0e6a90}'
+    +'.nl{font-size:8pt;color:#666;margin-top:2px}'
+    +'.footer{text-align:center;font-size:7.5pt;color:#aaa;margin-top:10mm;border-top:1px solid #e4e8f0;padding-top:8px}'
+    +'</style></head><body>'
+    +'<div class="header"><div class="tag">📗 Coordinación Pedagógica · FSAM</div>'
+    +'<h2>Estado de la Red Alberto Merani</h2>'
+    +'<p style="font-size:9pt;opacity:.75">Plataforma Recursos Merani — '+n.totalColegios+' colegios · '+now+'</p></div>'
+    +'<h3>Panorama General</h3>'
+    +'<div class="nums">'
+    +'<div class="nb b"><div class="nv">'+n.totalColegios+'</div><div class="nl">Colegios en la Red</div></div>'
+    +'<div class="nb g"><div class="nv">'+n.passKPI+'</div><div class="nl">Aprueban el KPI</div></div>'
+    +'<div class="nb r"><div class="nv">'+n.failKPI+'</div><div class="nl">Necesitan acompañamiento</div></div>'
+    +'</div>'
+    +'<h3>Colegios que necesitan atención</h3>'
+    +(filas?'<table><thead><tr><th>Colegio</th><th style="text-align:center">% Registro</th><th>Prioridad</th></tr></thead><tbody>'+filas+'</tbody></table>'
+          :'<p style="color:#1a7a4a;font-weight:700;padding:8px">✅ ¡Todos los colegios cumplen el KPI!</p>')
+    +'<div class="footer">Fundación Social Alberto Merani · '+now+'</div>'
+    +'</body></html>';
+  var win=window.open('','_blank');win.document.write(html);win.document.close();setTimeout(function(){win.print();},800);
+}
+
+
+/* ══ YEAR COLORS & STATS ══ */
+var YEAR_PALETTE={
+  2022:{line:'#9b7fe8',bg:'rgba(155,127,232,.55)',bgLight:'rgba(155,127,232,.07)'},
+  2023:{line:'#f0b429',bg:'rgba(240,180,41,.55)',bgLight:'rgba(240,180,41,.07)'},
+  2024:{line:'#17b4e8',bg:'rgba(23,180,232,.55)',bgLight:'rgba(23,180,232,.07)'},
+  2025:{line:'#00e5c4',bg:'rgba(0,229,196,.55)',bgLight:'rgba(0,229,196,.07)'},
+  2026:{line:'#f04060',bg:'rgba(240,64,96,.55)',bgLight:'rgba(240,64,96,.07)'},
+  2027:{line:'#a0e040',bg:'rgba(160,224,64,.55)',bgLight:'rgba(160,224,64,.07)'}
+};
+function yearColor(year,type){var p=YEAR_PALETTE[year]||{line:'#aaa',bg:'rgba(170,170,170,.5)',bgLight:'rgba(170,170,170,.07)'};return p[type]||p.line;}
+
+function buildDailyAnnotated(canvasId,data){
+  if(!data||!data.length)return;
+  var years=[];data.forEach(function(d){if(years.indexOf(d.year)===-1)years.push(d.year);});years.sort();
+  var labels=data.map(function(d){return fmtD(d.date);});
+  var datasets=years.map(function(yr){var col=yearColor(yr,'line');
+    return{label:String(yr),data:data.map(function(d){return d.year===yr?d.users:null;}),
+      borderColor:col,backgroundColor:yearColor(yr,'bgLight'),fill:false,tension:.4,pointRadius:2,borderWidth:1.8,spanGaps:false};});
+  var seps=[];
+  for(var i=1;i<data.length;i++){if(data[i].year!==data[i-1].year)seps.push({idx:i,year:data[i].year,color:yearColor(data[i].year,'line')});}
+  var sepPlugin={id:'sep_'+canvasId,afterDraw:function(chart){
+    var ctx2=chart.ctx,xA=chart.scales.x,yA=chart.scales.y;if(!xA||!yA)return;
+    seps.forEach(function(s){var xp=xA.getPixelForValue(s.idx);if(!xp)return;
+      ctx2.save();ctx2.strokeStyle=s.color+'aa';ctx2.lineWidth=1.5;ctx2.setLineDash([5,4]);
+      ctx2.beginPath();ctx2.moveTo(xp,yA.top);ctx2.lineTo(xp,yA.bottom);ctx2.stroke();
+      ctx2.setLineDash([]);ctx2.fillStyle=s.color;ctx2.font='bold 10px Montserrat Alternates,sans-serif';
+      ctx2.fillText(String(s.year),xp+4,yA.top+14);ctx2.restore();});
+  }};
+  var key=canvasId.replace(/[^a-zA-Z0-9]/g,'_');dC(key);
+  S.charts[key]=new Chart(document.getElementById(canvasId),{type:'line',
+    data:{labels:labels,datasets:datasets},
+    options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:11},padding:12,
+        generateLabels:function(chart){return years.map(function(yr){return{text:String(yr),fillStyle:yearColor(yr,'line'),strokeStyle:yearColor(yr,'line'),lineWidth:2,fontColor:'#e8f0fb'};});}}},
+        tooltip:BP.tooltip,datalabels:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:9},maxTicksLimit:14}},y:BS.y}},
+    plugins:[sepPlugin]});
+}
+
+function filterDailyByPeriod(){
+  var sess=S.fsess,dm={};
+  sess.forEach(function(s){if(!dm[s.date])dm[s.date]={users:new Set(),year:parseInt(s.date.split('-')[0],10)};dm[s.date].users.add(s.docId||s.name||s.ts);});
+  return Object.keys(dm).sort().map(function(d){return{date:d,users:dm[d].users.size,year:dm[d].year};});
+}
+
+function buildDaily(){
+  var annotated=filterDailyByPeriod();
+  if(annotated.length){buildDailyAnnotated('ch-daily',annotated);}
+  else{dC('ch_daily');S.charts['ch_daily']=new Chart(document.getElementById('ch-daily'),{type:'line',data:{labels:[],datasets:[{label:'Usuarios únicos/día',data:[],borderColor:'#17b4e8',backgroundColor:'rgba(23,180,232,.06)',fill:true,tension:.4,borderWidth:1.5}]},options:cO(null,{x:BS.x,y:BS.y})});}
+}
+
+function renderST(){
+  var st=S.stats;
+  if(!st){document.getElementById('stat-kgrid').innerHTML='<div class="nodata">Sin datos estadísticos. Espera la carga completa.</div>';return;}
+  var giniInterp=st.gini<0.3?'Distribución equitativa':st.gini<0.5?'Concentración media':'Alta concentración';
+  var momColor=st.momentum>=10?'t':st.momentum>=0?'b':st.momentum>=-15?'o':'r';
+  document.getElementById('stat-kgrid').innerHTML=
+    kc('b','🎲','Coeficiente de Gini',st.gini,giniInterp,'Mide la desigualdad de uso. 0 = todos usan igual, 1 = uno solo usa todo. Un Gini &lt;0.4 es saludable.')+
+    kc(st.skewness>0?'o':'b','📐','Asimetría',st.skewness,st.skewness>1?'Muy asimétrica ↑':st.skewness>0?'Leve asimetría ↑':'Simétrica','Mide si la distribución está sesgada hacia pocos usuarios con muchas sesiones.')+
+    kc('p','📊','Curtosis',st.kurtosis,st.kurtosis>1?'Leptocúrtica':st.kurtosis<-1?'Platocúrtica':'Mesocúrtica','Mide qué tan extrema es la distribución de sesiones.')+
+    kc('b','➕','Media Sesiones',st.meanSessions,'promedio por usuario activo','Compara con la mediana: si la media es mucho mayor, pocos usuarios inflan el promedio.')+
+    kc('b','➗','Mediana Sesiones',st.medianSessions,'usuario típico','La mediana representa mejor al usuario típico que la media.')+
+    kc(momColor,'⚡','Momentum',(st.momentum>=0?'+':'')+st.momentum+'%',st.recentUsers+' usuarios recientes vs '+st.prevUsers+' anteriores','Compara las últimas 2 semanas con las 2 anteriores.');
+  if(st.sessionCounts&&st.sessionCounts.length){
+    var bins=[0,0,0,0,0];st.sessionCounts.forEach(function(v){if(v===1)bins[0]++;else if(v<=4)bins[1]++;else if(v<=9)bins[2]++;else if(v<=19)bins[3]++;else bins[4]++;});
+    var total=bins.reduce(function(a,b){return a+b;},0)||1;
+    dC('hist-sess');
+    S.charts['hist-sess']=new Chart(document.getElementById('ch-hist-sess'),{type:'bar',
+      data:{labels:['1 sesión','2–4','5–9','10–19','20+'],
+        datasets:[{label:'Usuarios',data:bins,backgroundColor:['rgba(240,64,96,.75)','rgba(240,180,41,.75)','rgba(23,180,232,.75)','rgba(0,229,196,.75)','rgba(155,127,232,.85)'],borderRadius:6,borderWidth:0}]},
+      options:cO(null,BS)});
+  }
+  if(st.thresholdData&&st.thresholdData.length){
+    dC('threshold');
+    S.charts['threshold']=new Chart(document.getElementById('ch-threshold'),{type:'line',
+      data:{labels:st.thresholdData.map(function(d){return d.sessions+' ses.';}),
+        datasets:[{label:'% retención ≥2 meses',data:st.thresholdData.map(function(d){return d.pRetention;}),borderColor:'#f0b429',backgroundColor:'rgba(240,180,41,.08)',fill:true,tension:.3,pointRadius:5,pointBackgroundColor:'#f0b429',borderWidth:2}]},
+      options:cO(null,{x:BS.x,y:{min:0,max:105,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}})});
+  }
+  if(st.cohortRows&&st.cohortRows.length){
+    var MES_L=['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    var months=['Mes 0','Mes 1','Mes 2','Mes 3','Mes 4','Mes 5'];
+    var html='<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr>'
+      +'<th style="padding:7px 10px;text-align:left;color:var(--t3);font-size:9px;text-transform:uppercase">Cohorte</th>'
+      +'<th style="padding:7px 10px;text-align:center;color:var(--t3);font-size:9px">Tamaño</th>';
+    months.forEach(function(m){html+='<th style="padding:7px 10px;text-align:center;color:var(--t3);font-size:9px">'+m+'</th>';});
+    html+='</tr></thead><tbody>';
+    st.cohortRows.forEach(function(row){
+      var pts=row.cohort.split('-');
+      var lbl=(MES_L[parseInt(pts[1],10)]||pts[1])+' '+pts[0];
+      html+='<tr><td style="padding:7px 10px;font-weight:500">'+lbl+'</td><td style="padding:7px 10px;text-align:center;font-family:var(--fm);font-size:10px">'+row.total+'</td>';
+      row.rates.forEach(function(r,idx){
+        var alpha=r/100;
+        var bg=idx===0?'rgba(23,180,232,'+(0.3+alpha*0.5)+')':r>=60?'rgba(0,229,196,'+(0.2+alpha*0.65)+')':r>=30?'rgba(240,180,41,'+(0.2+alpha*0.65)+')':r>0?'rgba(240,64,96,'+(0.15+alpha*0.5)+')':'rgba(255,255,255,.03)';
+        html+='<td style="padding:7px 10px;text-align:center;background:'+bg+';border-radius:4px;font-weight:'+(idx===0?700:500)+';font-family:var(--fm);font-size:11px">'+(r>0?r+'%':'—')+'</td>';
+      });
+      html+='</tr>';
+    });
+    html+='</tbody></table>';
+    document.getElementById('cohort-matrix').innerHTML=html;
+  }
+  if(st.dailyAnnotated&&st.dailyAnnotated.length)buildDailyAnnotated('ch-ts-annual',st.dailyAnnotated);
+  if(st.gradeHourMap)buildGradeHourHeatmap(st.gradeHourMap);
+  if(st.monthlyAnnotated&&st.monthlyAnnotated.length)buildMonthlyAnnual(st.monthlyAnnotated);
+}
+
+function buildGradeHourHeatmap(ghm){
+  if(!ghm||!Object.keys(ghm).length)return;
+  var GRADE_ORDER=['Transición','Primero','Segundo','Tercero','Cuarto','Quinto','Sexto','Séptimo','Octavo','Noveno','Décimo','Onceavo'];
+  var grades=GRADE_ORDER.filter(function(g){return ghm[g];});
+  if(!grades.length)grades=Object.keys(ghm).slice(0,12);
+  var allV=[];grades.forEach(function(g){allV=allV.concat(ghm[g]||[]);});
+  var mx=Math.max.apply(null,allV)||1;
+  var html='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:9px;min-width:700px"><tr><td style="padding:3px 6px;color:var(--t3);min-width:80px"></td>';
+  for(var h=0;h<24;h++)html+='<td style="padding:3px 4px;text-align:center;color:var(--t3);font-family:var(--fm)">'+h+'h</td>';
+  html+='</tr>';
+  grades.forEach(function(grade){
+    var row=ghm[grade]||Array(24).fill(0);
+    html+='<tr><td style="padding:4px 8px;color:var(--t1);font-weight:500;white-space:nowrap">'+grade+'</td>';
+    for(var h=0;h<24;h++){var v=row[h]||0;var alpha=v>0?(0.12+(v/mx)*0.8):0;
+      html+='<td style="padding:0;width:28px;height:26px;text-align:center;background:'+(v>0?'rgba(23,180,232,'+alpha+')':'rgba(255,255,255,.02)')+';border-radius:3px;color:'+(alpha>0.5?'#e8f0fb':v>0?'#7090b8':'transparent')+';font-family:var(--fm);font-size:9px" data-tip="'+grade+' '+h+':00h — '+v+' sesión'+(v!==1?'es':'')+'">'+( v>0?v:'' )+'</td>';}
+    html+='</tr>';
+  });
+  html+='</table></div>';
+  document.getElementById('grade-hour-hm').innerHTML=html;
+}
+
+function buildMonthlyAnnual(data){
+  if(!data||!data.length)return;
+  var labels=data.map(function(d){var p=d.month.split('-');return (MES[parseInt(p[1],10)]||p[1]);});
+  var seps=[];
+  for(var i=1;i<data.length;i++){if(data[i].year!==data[i-1].year)seps.push({idx:i-0.5,year:data[i].year,color:yearColor(data[i].year,'line')});}
+  var sepPlugin={id:'monthlySep',afterDraw:function(chart){
+    var ctx3=chart.ctx,xA=chart.scales.x,yA=chart.scales.y;if(!xA||!yA)return;
+    seps.forEach(function(s){var xp=xA.getPixelForValue(s.idx);if(!xp)return;
+      ctx3.save();ctx3.strokeStyle=s.color+'99';ctx3.lineWidth=1.5;ctx3.setLineDash([5,4]);
+      ctx3.beginPath();ctx3.moveTo(xp,yA.top);ctx3.lineTo(xp,yA.bottom);ctx3.stroke();
+      ctx3.setLineDash([]);ctx3.fillStyle=s.color;ctx3.font='bold 10px Montserrat Alternates,sans-serif';
+      ctx3.fillText(String(s.year),xp+3,yA.top+14);ctx3.restore();});
+  }};
+  dC('monthly-annual');
+  S.charts['monthly-annual']=new Chart(document.getElementById('ch-monthly-annual'),{type:'bar',
+    data:{labels:labels,datasets:[{label:'Usuarios únicos/mes',data:data.map(function(d){return d.users;}),
+      backgroundColor:data.map(function(d){return yearColor(d.year,'bg');}),
+      borderColor:data.map(function(d){return yearColor(d.year,'line');}),borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:BP.tooltip,datalabels:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:9},maxTicksLimit:24}},y:BS.y}},
+    plugins:[sepPlugin]});
+}
+
+function renderCO(){
+  var co=S.corr;
+  if(!co){document.getElementById('corr-kgrid').innerHTML='<div class="nodata">Sin datos de correlación. Espera la carga completa.</div>';return;}
+  var rSR_interp=co.rSessRet>=.4?'Correlación fuerte ✅':co.rSessRet>=.2?'Correlación moderada':'Correlación débil';
+  var accelColor=co.acceleration>5?'t':co.acceleration>=0?'b':co.acceleration>=-10?'o':'r';
+  document.getElementById('corr-kgrid').innerHTML=
+    kc('b','📐','r(Sesiones, Retención)',co.rSessRet,rSR_interp,'Pearson entre sesiones y retención multi-mes.')+
+    kc(Math.abs(co.rHourRet)>=.2?'o':'b','⏰','r(Hora, Retención)',co.rHourRet,Math.abs(co.rHourRet)>=.2?'Significativa':'Débil','Correlación entre hora de primer acceso y retención.')+
+    kc(accelColor,'⚡','Aceleración',(co.acceleration>=0?'+':'')+co.acceleration+'pp',co.acceleration>5?'Acelerando 🚀':co.acceleration>=0?'Estable':co.acceleration>=-10?'Desacelerando ⚠️':'Frenando 🔴','Diferencia entre tasa de crecimiento actual y anterior.')+
+    kc(co.growthRecent>=0?'t':'r','📈','Crecimiento Mes',(co.growthRecent>=0?'+':'')+co.growthRecent+'%',co.u0+' vs '+co.u1+' el mes pasado','Variación de usuarios únicos activos.')+
+    kc(co.growthPrev>=0?'b':'o','📉','Crecimiento Anterior',(co.growthPrev>=0?'+':'')+co.growthPrev+'%',co.u1+' vs '+co.u2+' hace 2 meses','Base de comparación para la aceleración.');
+  if(co.hourRetention&&co.hourRetention.length){
+    dC('hour-ret');
+    S.charts['hour-ret']=new Chart(document.getElementById('ch-hour-ret'),{type:'bar',
+      data:{labels:co.hourRetention.map(function(h){return h.label;}),
+        datasets:[{label:'% Retención',data:co.hourRetention.map(function(h){return h.rate;}),
+          backgroundColor:co.hourRetention.map(function(h){return h.rate>=50?'rgba(0,229,196,.8)':h.rate>=30?'rgba(240,180,41,.8)':'rgba(240,64,96,.7)';}),borderRadius:7,borderWidth:0,yAxisID:'y'},
+          {label:'N° usuarios',data:co.hourRetention.map(function(h){return h.users;}),type:'line',borderColor:'rgba(23,180,232,.6)',borderDash:[4,3],fill:false,pointRadius:5,pointBackgroundColor:'#17b4e8',borderWidth:1.5,yAxisID:'y2'}]},
+      options:{responsive:true,maintainAspectRatio:true,plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}},
+        scales:{x:BS.x,y:{min:0,max:105,position:'left',grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}},
+          y2:{position:'right',grid:{display:false},ticks:{color:'rgba(23,180,232,.5)',font:{family:'Montserrat',weight:'300',size:10}}}}}});
+  }
+  if(co.dowRetention&&co.dowRetention.length){
+    dC('dow-ret');
+    S.charts['dow-ret']=new Chart(document.getElementById('ch-dow-ret'),{type:'bar',
+      data:{labels:co.dowRetention.map(function(d){return d.day;}),
+        datasets:[{label:'% Retención',data:co.dowRetention.map(function(d){return d.rate;}),
+          backgroundColor:co.dowRetention.map(function(d){return d.rate>=50?'rgba(0,229,196,.75)':d.rate>=30?'rgba(240,180,41,.75)':'rgba(240,64,96,.65)';}),borderRadius:6,borderWidth:0}]},
+      options:cO(null,{x:BS.x,y:{min:0,max:105,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}})});
+  }
+  if(co.gradeAnalysis&&co.gradeAnalysis.length){
+    var ga=co.gradeAnalysis.filter(function(g){return g.users>=3;});
+    dC('grade-ret');
+    S.charts['grade-ret']=new Chart(document.getElementById('ch-grade-ret'),{type:'bar',
+      data:{labels:ga.map(function(g){return g.grade;}),
+        datasets:[{label:'% Retención',data:ga.map(function(g){return g.retentionRate;}),
+          backgroundColor:ga.map(function(g){return g.retentionRate>=50?'rgba(0,229,196,.75)':g.retentionRate>=30?'rgba(240,180,41,.75)':'rgba(240,64,96,.65)';}),
+          borderRadius:5,borderWidth:0,yAxisID:'y'},
+          {label:'Sesiones promedio',data:ga.map(function(g){return g.avgSessions;}),type:'line',borderColor:'rgba(155,127,232,.7)',fill:false,pointRadius:4,pointBackgroundColor:'#9b7fe8',borderWidth:1.5,tension:.3,yAxisID:'y2'}]},
+      options:{responsive:true,maintainAspectRatio:true,indexAxis:'y',plugins:{legend:BP.legend,tooltip:BP.tooltip,datalabels:{display:false}},
+        scales:{y:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10}}},
+          x:{min:0,max:105,position:'bottom',grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}},
+          y2:{position:'top',grid:{display:false},ticks:{color:'rgba(155,127,232,.6)',font:{family:'Montserrat',weight:'300',size:10}}}}}});
+  }
+  if(co.libroRetention&&co.libroRetention.length){
+    dC('libro-ret');
+    S.charts['libro-ret']=new Chart(document.getElementById('ch-libro-ret'),{type:'bar',
+      data:{labels:co.libroRetention.map(function(l){return l.libro.length>25?l.libro.slice(0,24)+'…':l.libro;}),
+        datasets:[{label:'% Retención',data:co.libroRetention.map(function(l){return l.rate;}),
+          backgroundColor:co.libroRetention.map(function(l){return l.rate>=50?'rgba(0,229,196,.8)':l.rate>=35?'rgba(240,180,41,.8)':'rgba(23,180,232,.6)';}),borderRadius:5,borderWidth:0}]},
+      options:cO(null,{x:BS.x,y:{min:0,max:110,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#7090b8',font:{family:'Montserrat',weight:'300',size:10},callback:function(v){return v+'%';}}}})});
+  }
+  var tbody=document.getElementById('grade-multidim-tbody');
+  if(tbody)tbody.innerHTML=(co.gradeAnalysis||[]).filter(function(g){return g.users>=2;})
+    .sort(function(a,b){return b.retentionRate-a.retentionRate;})
+    .map(function(g){
+      var impacto=parseFloat((g.retentionRate*g.avgSessions/100).toFixed(2));
+      var rc=g.retentionRate>=50?'pt':g.retentionRate>=30?'po':'pr';
+      var mc=g.momentum>5?'pt':g.momentum>=0?'pb':g.momentum>=-10?'po':'pr';
+      return '<tr><td><strong>'+g.grade+'</strong></td>'
+        +'<td style="text-align:center;font-family:var(--fm)">'+g.users+'</td>'
+        +'<td><span class="pill '+rc+'">'+g.retentionRate+'%</span></td>'
+        +'<td style="text-align:center;font-weight:600;color:var(--blue)">'+g.avgSessions+'</td>'
+        +'<td><span class="pill '+mc+'">'+(g.momentum>=0?'+':'')+g.momentum+'%</span></td>'
+        +'<td><span class="pill '+(impacto>=1.5?'pt':impacto>=0.8?'pb':'pr')+'">'+impacto+'</span></td></tr>';
+    }).join('');
+  var accEl=document.getElementById('acceleration-content');
+  if(accEl&&co){
+    var accColor=co.acceleration>5?'var(--teal)':co.acceleration>=0?'var(--blue)':co.acceleration>=-10?'var(--gold)':'var(--rose)';
+    var accIcon=co.acceleration>5?'🚀':co.acceleration>=0?'📈':co.acceleration>=-10?'⚠️':'🔴';
+    accEl.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;padding:4px 0">'
+      +'<div style="text-align:center;padding:16px;background:var(--bg2);border-radius:var(--r)"><div style="font-size:9px;font-weight:600;text-transform:uppercase;color:var(--t3);margin-bottom:8px">Hace 2 meses</div><div style="font-family:var(--fa);font-size:24px;font-weight:900;color:var(--t2)">'+(co.growthPrev>=0?'+':'')+co.growthPrev+'%</div><div style="font-size:10px;color:var(--t3)">'+co.u2+' → '+co.u1+' usuarios</div></div>'
+      +'<div style="text-align:center;padding:16px;background:var(--bg2);border-radius:var(--r)"><div style="font-size:9px;font-weight:600;text-transform:uppercase;color:var(--t3);margin-bottom:8px">Este mes</div><div style="font-family:var(--fa);font-size:24px;font-weight:900;color:var(--blue)">'+(co.growthRecent>=0?'+':'')+co.growthRecent+'%</div><div style="font-size:10px;color:var(--t3)">'+co.u1+' → '+co.u0+' usuarios</div></div>'
+      +'<div style="text-align:center;padding:16px;background:var(--bg2);border-radius:var(--r);border:1px solid '+accColor+'33"><div style="font-size:9px;font-weight:600;text-transform:uppercase;color:var(--t3);margin-bottom:8px">Aceleración</div><div style="font-family:var(--fa);font-size:28px;font-weight:900;color:'+accColor+'">'+accIcon+' '+(co.acceleration>=0?'+':'')+co.acceleration+'pp</div></div>'
+      +'</div>';
+  }
+}
+
+</script>
+</body>
+</html>
